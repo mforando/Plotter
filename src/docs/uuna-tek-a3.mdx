@@ -1,0 +1,63 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+
+<Meta title="Start here/Your UUNA TEK A3" />
+
+# Your UUNA TEK A3
+
+UUNA TEK sells several A3 plotters, including the iDraw 2.0 and the iDraw H. This page covers what they share. Where your manual says something different, follow the manual.
+
+## Use SVG
+
+SVG is the normal route. You open the file in [Inkscape](https://inkscape.org) and plot it with the extension UUNA TEK supplies for your model. The extension handles pen height, speed and homing for you.
+
+The saved files are ready for this. They are sized in millimetres, and each pen is an Inkscape layer whose name starts with a number.
+
+## First plot
+
+1. Install Inkscape, then UUNA TEK's extension and any USB driver that came with it.
+2. In Inkscape, open **Tutorial / 1.5.1 Calibration** saved at your paper size. Check that *File > Document Properties* shows the right size.
+3. Clear the bed. Tape the paper down at all four corners, square to the machine.
+4. Set the pen height with the pen **up**. The tip should clear the paper by a few millimetres and press lightly when down.
+5. Do a first run with no pen fitted, and watch that the arm stays over the paper.
+6. Fit the pen and plot. Keep a hand near the power switch.
+
+A3 paper is as large as the drawing area, so there is little room for error. Keep at least 10mm of margin until your calibration is reliable.
+
+## Several pens
+
+Plot one layer at a time and swap pens between them. The paper must not move. See **Layers / Two pens** and **Layers / Registration marks**.
+
+## Pens and paper
+
+- **Pens**: fineliners and gel pens are easy to start with. Avoid ballpoints, which need a lot of pressure.
+- **What to buy**: see **Pens and inks**.
+- **Paper**: smooth and heavy, 160gsm or more. Thin paper tears when lines cross many times.
+- **Settings**: a design's `pens` list includes the tip width. Set it to match your pen and the preview will be honest about dense areas.
+
+## G-code: experimental
+
+You do not need G-code if the Inkscape extension works. The **Save G-code** button is for sending files straight to the machine with a G-code sender.
+
+**Never send the tutorial's own G-code to an iDraw.** The pen moves the opposite way:
+
+| | Pen up | Pen down |
+| --- | --- | --- |
+| Tutorial's machine | Z15 | Z8 |
+| iDraw with DrawCore board | Z0.5 | Z5 |
+
+On the iDraw both tutorial values mean "down".
+
+The iDraw values were taken from community drivers, not from UUNA TEK. They have **not been tested on your machine**. The A3 size and direction are the least certain part. If you want to try it:
+
+1. Remove the pen.
+2. With the machine off, move the arm to the top left corner of the paper. The file treats wherever it starts as that corner, and there is no homing step.
+3. Send the calibration file first. Check that Y moves *down* the page and that Z5 lowers the holder.
+4. If anything is wrong, stop and change `PROFILES.idraw` in `src/lib/gcode.js`.
+
+Landscape pages are turned 90 degrees to fit a 297 by 420mm bed, so place the paper upright.
+
+### Sources
+
+- [iDraw H A3 Python controller](https://github.com/MOVzeroOne/python_controler_idraw): pen up is 0, fully down is 9
+- [Plotterbench DrawCore driver](https://github.com/Future-Focus-Studio/plotterbench): larger Z means pen down
+- [Stiftwerk](https://github.com/Leggin/stiftwerk): Z0.5 up, Z5 down, measured on an iDraw 2.0 A4

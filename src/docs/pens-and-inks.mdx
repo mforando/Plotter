@@ -1,0 +1,117 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+import use from '../assets/ink-use.js'
+import { INKS, LASTING_INKS, inkId } from '../lib/inks.js'
+
+<Meta title="Start here/Pens and inks" />
+
+export const Swatch = ({ color }) => <span className="pen-swatch" style={{ background: color, marginRight: 8 }} />
+
+export const usesOf = (ink) => use.flatMap(({ title, pens }) => {
+  const metres = pens.filter((pen) => (pen.ink === inkId(ink) || pen.lasting === inkId(ink))).reduce((sum, pen) => sum + pen.metres, 0)
+  return metres ? [{ title, metres }] : []
+})
+
+export const InkTable = ({ brand }) => (
+  <table>
+    <thead><tr><th>Pen</th><th>At Blick</th><th>Needed for</th></tr></thead>
+    <tbody>
+      {[...INKS, ...LASTING_INKS].filter((ink) => ink.brand === brand).map((ink) => {
+        const uses = usesOf(ink)
+        return (
+          <tr key={inkId(ink)}>
+            <td style={{ whiteSpace: 'nowrap' }}><Swatch color={ink.color} />{ink.name} {ink.number}{ink.guess ? ' *' : ''}{ink.stars ? ` ${'★'.repeat(ink.stars)}` : ''}</td>
+            <td style={{ whiteSpace: 'nowrap' }}><a href={ink.url} target="_blank" rel="noopener">{ink.set ?? (ink.url.includes('/products/') ? 'Whole range' : ink.bottle ? '1 oz bottle' : 'Single pen')}</a></td>
+            <td>{uses.length ? uses.map(({ title, metres }) => `${title} (${metres < 10 ? metres.toFixed(1) : Math.round(metres)} m)`).join(', ') : 'Other settings, or your own pieces'}</td>
+          </tr>
+        )
+      })}
+    </tbody>
+  </table>
+)
+
+# Pens and inks
+
+Pens to buy for these designs, with links to [Blick Art Materials](https://www.dickblick.com). Every composition page also has a table of its own pens, with how far each one draws.
+
+## Where to start
+
+| For | Buy |
+| --- | --- |
+| Where's William, Dog genes, Nana over Hereford | Staedtler Triplus Fineliners. The 0.3 mm tip is what these designs are drawn for |
+| Broken grid, Evening ridges, River stones | Four Stabilo Point 88 pens, with a 0.4 mm tip |
+| **Anything you will frame or give away** | Pigment ink: see *Ink that resists fading* below. The Triplus and Stabilo pens will fade |
+
+If you plan to plot two or more of the big pieces, the [Triplus set of 60](https://www.dickblick.com/items/staedtler-triplus-fineliner-pen-assorted-colors-set-of-60/) has every Triplus colour on this page. Add a spare [Black 9](https://www.dickblick.com/items/staedtler-triplus-fineliner-pen-black/), because black does the most work: over 90 m in Where's William.
+
+## Staedtler Triplus Fineliner, 0.3 mm
+
+Water-based ink. Staedtler says the pens can be left uncapped for days without drying out, which suits a long plot. Blick describes the ink as non-permanent, so keep the finished drawing dry and out of the sun.
+
+<InkTable brand="Staedtler Triplus" />
+
+## Stabilo Point 88, 0.4 mm
+
+A slightly wider line, for the designs drawn with 0.4 mm pens. Blick's [Point 88 page](https://www.dickblick.com/products/stabilo-point-88-fineliner-pens/) has the full range and the sets.
+
+<InkTable brand="Stabilo Point 88" />
+
+The colours in both tables show roughly how each pen looks. Most Triplus colours were measured from Staedtler's own photos of the pens. Those marked * are estimates. Draw a test patch of each on your paper before a long plot.
+
+## Ink that resists fading
+
+Most colour fineliners use dye, which fades in light. **Pigment** ink lasts far longer. No ink is certain never to fade, so how you display the drawing matters too.
+
+Every composition page has a *Fade-resistant choice* for each colour. There are two ways to do it:
+
+| | Pigma Micron pens | FW ink in a technical pen |
+| --- | --- | --- |
+| Effort | Ready to use | Fill, flush and clean the pen |
+| Colours | About 16 | About 38, and you can mix them |
+| Best for | Black lines, and most of the colours in Where's William, River stones and Broken grid | Colours the pens lack: sand, ochre, pale land, turquoise, and most of Dog genes |
+| Evidence | Sold as archival and fade resistant. In [one hobbyist's window test](http://markersguild.blogspot.com/2017/09/lightfastness-test-on-fine-liners.html), three summer months left the black, brown, sepia and orange unchanged and the red slightly changed. The other colours were not in it | [Rated colour by colour](https://daler-rowney.com/product/fw-acrylic-ink/) by the maker: ★★★★ permanent, ★★★ moderately permanent |
+
+**Start with the Microns**, and add bottled ink only for colours you cannot match.
+
+### Sakura Pigma Micron
+
+Use size 01 (0.25 mm) for designs drawn at 0.3 mm, and size 05 (0.45 mm) for those drawn at 0.4 mm. Size 01 is a little finer than the designs expect, so solid areas may show thin gaps.
+
+<InkTable brand="Pigma Micron 01" />
+
+<InkTable brand="Pigma Micron 05" />
+
+### Daler-Rowney FW ink
+
+Pigmented acrylic ink. Blick lists it as suitable for technical pens, such as the [Rotring Isograph 0.3 mm](https://www.dickblick.com/items/rotring-isograph-technical-pen-black-0-3-mm/) or [Koh-I-Noor Rapidograph](https://www.dickblick.com/items/21003-2040/). Rotring advises using only its own ink in its pens.
+
+- **Acrylic dries hard and can block a fine tip.** Test one colour first, cap the pen whenever it stops, and flush it the same day.
+- **Avoid the fluorescent colours,** which the maker gives one star, and the pearl and shimmer colours, whose particles are too big for a fine tip.
+- **Choose ★★★★** where two colours would both do.
+
+<InkTable brand="FW ink" />
+
+### Other pens
+
+| Pen | Tip | Notes |
+| --- | --- | --- |
+| Faber-Castell Pitt Artist Pen, superfine: [black](https://www.dickblick.com/items/faber-castell-pitt-artist-pen-black-super-fine-nib/), [sepia](https://www.dickblick.com/items/faber-castell-pitt-artist-pen-sepia-superfine-nib/), [deep scarlet red](https://www.dickblick.com/items/faber-castell-pitt-artist-pen-deep-scarlet-red-super-fine-nib/), [warm gray](https://www.dickblick.com/items/faber-castell-pitt-artist-pen-warm-gray-iv-superfine-nib/) | 0.3 mm | Pigmented India ink in exactly the right width, but few colours. Each barrel is marked with its own lightfastness stars |
+| [Faber-Castell Ecco Pigment, black](https://www.dickblick.com/items/faber-castell-ecco-pigment-pen-black-o3-mm/) | 0.3 mm | Blick lists the ink as lightfast and waterproof |
+| [Staedtler Pigment Liner, black](https://www.dickblick.com/items/staedtler-pigment-liner-black-03-mm/) | 0.3 mm | Unchanged in the same window test |
+| [Copic Multiliner SP, black](https://www.dickblick.com/items/copic-multiliner-sp-pen-03-mm-tip/) | 0.3 mm | Copic's black held in that test, **but its sepia and wine faded**, so avoid the Copic colours |
+
+### Keeping it from fading
+
+- Frame it behind UV-filtering glass or acrylic, out of direct sun.
+- Use acid-free paper. Coloured or cheap paper can change even when the ink does not.
+- Test your own pens: draw a strip of each, cover half with foil, and leave it in a sunny window for a couple of months.
+
+## Paper
+
+[Strathmore 300 Sequential Bristol, smooth, 11 x 17 in](https://www.dickblick.com/items/strathmore-300-sequential-series-bristol-pad-11-x-17-smooth-24-sheets/) is 270 gsm, so it stands up to dense areas. A sheet is 279 x 432 mm: **18 mm narrower than A3**. Shrink an A3 drawing to 92% in Inkscape to fit, and plot a test patch first, as the lines sit closer together.
+
+## Using these with the plotter
+
+- **Match the tip.** A wider pen than the design expects fills in small details. The *Tip* column on each composition page says what it was drawn for.
+- **Black last.** Plot the layers in the order given. They mostly go from light to dark, so a dark ink does not get dragged into a pale one.
+- **Three-sided barrels.** Triplus pens are triangular. Check that yours sits firmly in the holder and at the same height each time you swap.
+- **Check before you buy.** Links and pack contents were found in December 2026. Prices and stock change, and are not shown here.

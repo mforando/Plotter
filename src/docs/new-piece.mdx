@@ -1,0 +1,55 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+
+<Meta title="Start here/Make a new piece" />
+
+# Make a new piece
+
+```
+npm run new -- my-first-piece
+```
+
+This creates two files in `src/compositions`, and the piece appears in Storybook straight away. Add `--section=generative`, `effects` or `layers` to put it somewhere else.
+
+- `my-first-piece.js` is the drawing.
+- `my-first-piece.stories.js` is its page. The comment at the top is the documentation, written in Markdown.
+
+## The drawing file
+
+```js
+import { BLACK, square } from '../lib/index.js'
+
+export const design = {
+  name: 'my-first-piece',
+  page: 'A3 landscape',
+  pens: [BLACK],
+  params: {
+    size: { value: 40, min: 5, max: 100, about: 'Side of the square in mm' }
+  },
+  draw: ({ size }, page) => [
+    square((page.width - size) / 2, (page.height - size) / 2, size)
+  ]
+}
+```
+
+Everything in `params` becomes a control in Storybook and an option on the command line. Save the file and the preview updates.
+
+## Good habits
+
+- **Use the page size** rather than fixed numbers, so the piece works on any paper.
+- **Use `createRandom(seed)`**, never `Math.random()`. Otherwise you cannot plot the same drawing twice.
+- **Draw back to front.** A shape with `fill: true` hides only what came before it.
+- **Watch the estimate.** Lots of pen lifts often cost more time than lots of ink.
+- **Plot small first.** Try A5 before spending an hour on A3.
+
+## Keep a good version
+
+When you find settings you like, add them to the stories file so they get a name:
+
+```js
+/** The one I plotted for the hallway. */
+export const Hallway = { args: { seed: 42, size: 60 } }
+```
+
+## Check your work
+
+`npm test` draws every design at the lowest and highest value of each setting, so it catches most mistakes before the plotter does.

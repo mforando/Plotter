@@ -1,0 +1,13 @@
+node_modules/
+storybook-static/
+output/
+*.log
+
+# Family photos and source pictures: the site does not need them, and
+# William.zip is over GitHub's 100 MB limit for one file
+William.zip
+william/
+nana.jpg
+dogGenes.png
+src/assets/portraits/nana-preview.png
+__pycache__/

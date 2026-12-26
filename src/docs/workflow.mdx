@@ -1,0 +1,41 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+
+<Meta title="Start here/Workflow" />
+
+# Workflow
+
+The course builds up to one idea: **make the design first, then turn it into output**. Every drawing here goes through the same steps.
+
+| Step | What happens | Code | Lesson |
+| --- | --- | --- | --- |
+| 1. Design | Settings go in, a list of lines comes out | `draw()` in the design file | 3.1, 3.2 |
+| 2. Hide | Lines behind filled shapes are cut away | `removeHidden()` | 2.6 |
+| 3. Trim | Anything off the paper is removed | `clipToRect()` | 2.6 |
+| 4. Sort | Lines are reordered so the pen travels less | `optimise()` | 2.3 |
+| 5. Preview | Lines are drawn on screen at real pen width | `drawCanvas()` | 3.3 |
+| 6. Export | Lines become an SVG, or G-code | `createSVG()`, `createGCODE()` | 1.5, 3.4 |
+
+Steps 2 to 4 are one call: `prepareForPlot()`.
+
+## What a line looks like
+
+```js
+{
+  layer: 0,       // which pen
+  stroke: true,   // draw the outline
+  fill: false,    // hide what is behind it
+  points: [{ x: 30, y: 30 }, { x: 60, y: 30 }]   // millimetres
+}
+```
+
+## Saving files
+
+Use **Save SVG** above any drawing, or the command line:
+
+```
+npm run export
+npm run export -- flow-field --seed=42
+npm run export -- evening-ridges --page="A3 portrait" --ranges=9
+```
+
+The first command lists every design. Files go in the `output` folder.

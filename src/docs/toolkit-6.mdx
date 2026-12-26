@@ -1,0 +1,32 @@
+import { Meta, Source } from '@storybook/addon-docs/blocks'
+import map from '../lib/map.js?raw'
+import portrait from '../lib/portrait.js?raw'
+import fetchMap from '../../tools/fetch-map.js?raw'
+import osmTool from '../../tools/osm.js?raw'
+import portraitTool from '../../tools/portrait.js?raw'
+
+<Meta title="Toolkit/6 Maps and portraits" />
+
+# 6 Maps and portraits
+
+The code behind the **Tools** section. The two files in `tools` run on the command line and save data. The two in `src/lib` turn that data into lines.
+
+## src/lib/map.js
+
+<Source code={map} language="js" dark />
+
+## src/lib/portrait.js
+
+<Source code={portrait} language="js" dark />
+
+## tools/fetch-map.js
+
+<Source code={fetchMap} language="js" dark />
+
+## tools/osm.js
+
+<Source code={osmTool} language="js" dark />
+
+## tools/portrait.js
+
+<Source code={portraitTool} language="js" dark />

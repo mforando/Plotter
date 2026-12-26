@@ -1,0 +1,1 @@
+import{d as y}from"./inks-H0oF3sUb.js";const g=(s,t,{tries:x=5e3,smallest:c=2,largest:d=40,space:f=1}={})=>{const o=[];for(let n=0;n<x;n+=1){const i={x:t.x+s()*t.width,y:t.y+s()*t.height};let h=Math.min(d,i.x-t.x,t.x+t.width-i.x,i.y-t.y,t.y+t.height-i.y);for(const p of o)if(h=Math.min(h,y(i,p)-p.radius-f),h<c)break;h>=c&&o.push({...i,radius:h})}return o};export{g as p};

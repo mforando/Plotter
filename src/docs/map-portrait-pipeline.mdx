@@ -1,0 +1,97 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+
+<Meta title="Tools/Map portrait pipeline" />
+
+# Map portrait pipeline
+
+These tools draw a portrait on an old map, in the spirit of [Ed Fairburn](https://mymodernmet.com/ed-fairburn-map-portraits-crosshatching). The finished example is **Compositions / Nana over Hereford**.
+
+| Step | Command or code | Result |
+| --- | --- | --- |
+| 1. Get a map | `npm run map` | Roads, areas, street blocks and names, with their original colours |
+| 2. Get a portrait | `npm run portrait` | A tone map: how dark each spot should be |
+| 3. Hatch it | `hatchPortrait()` | The portrait, drawn one street block at a time |
+| 4. Add names | `placeLabels()` | Labels that do not overlap, as real text |
+| 5. Combine | A design file | An SVG with one layer per colour |
+
+## 1. Get a map
+
+```
+npm run map -- --name=paris-1900 --lat=48.8566 --lon=2.3522 --year=1900 --scale=9000
+```
+
+- `lat` and `lon` are the middle of the map.
+- `year` hides anything that was not there yet, or had already gone.
+- `scale` is how many metres one metre of paper covers. A smaller number zooms in.
+
+The result is saved in `src/assets/maps`. You only need the internet for this step.
+
+Coverage varies a lot, because volunteers draw it. London and Paris are detailed around 1900, while Delft is almost empty. Look at [OpenHistoricalMap](https://www.openhistoricalmap.org) before choosing a place.
+
+### Places without a historical map
+
+Add `--source=osm` to use today's OpenStreetMap data in the same vintage style. This is how the Hereford Township map was made:
+
+```
+npm run map -- --source=osm --name=hereford-township --lat=40.4472 --lon=-75.5828 --scale=35000 --roads=3
+```
+
+- `roads` widens the roads. At small scales they need it, or they disappear under the hatching.
+- `year` has no effect here. The map shows the place as it is now, without houses, shops and driveways.
+
+## 2. Get a portrait
+
+```
+npm run portrait -- --name=gran --image=gran.jpg --outline=gran.json
+```
+
+Choose a picture with strong light from one side. The outline cuts out the figure, and is a list of points going round it. Each is a percentage across and down the picture:
+
+```json
+{ "credit": "Photo by me", "outline": [[33, 29], [31, 38], [34, 55]] }
+```
+
+Leave `--outline` out if the background is plain white. A preview picture is saved next to the result, so you can check it. If the face looks too dark, raise `--lighten`. If the eyes are weak, raise `--detail`.
+
+The same file can hold six more lists, all in percentages:
+
+- `strokes`: lines to draw in ink. Use these for glasses and pale hair, which are too fine to hatch.
+- `light`: areas to leave as bare paper, such as teeth.
+- `face`: one area to keep names away from.
+- `shirt`: one area to draw in other inks. Give `hatchPortrait()` a list of `inks` to build up several colours.
+- `hair`: pairs of guide lines, one along each side of a lock. `hatchHair()` bends its strokes from one to the other, and crosses over them in the shadows.
+- `stipple`: ovals to shade with dots, as `[across, down, half width, half height]`. `stipplePortrait()` moves the shading there from hatching to dots, which suits eyes, noses and lips.
+
+See `tools/portraits/nana.json` for an example.
+
+Use pictures you have the right to use, and ask people before drawing them.
+
+## 3. Put them together
+
+Copy `src/compositions/nana-over-hereford.js`, then change the two `import` lines at the top to your own map and portrait. Line up the face with the roads using `faceX`, `faceY` and `faceWidth`.
+
+### Map colours
+
+`drawMap()` uses the exact colours of the map style, which are pale. For a map that stands out more, use `drawMap(map, fit, { colors: 'strong', land: 0.8 })`:
+
+- `colors: 'strong'` uses one deeper ink for each kind of thing: water, roads, railways and so on.
+- `land` covers all land in a single colour. The number is the gap between lines in mm, so a smaller one is stronger.
+- `greens: false` leaves out woods and parks, so that all land looks the same.
+
+To keep a portrait off the roads and water, pass its lines through `cutOut(lines, mapKeepOut(map, fit))` as the last step. The zones include a margin for the width of both pens. Maps made before this was added need `npm run map` again.
+
+To stop the colours at the edge of the portrait, clip the map lines to the outside of `portrait.outline()`.
+
+## Text in the SVG
+
+Names stay as `<text>`, so the file remains editable. A plotter needs paths, so convert a **copy** before plotting:
+
+- *Extensions > Text > Hershey Text* gives thin single-line letters. This suits small names best.
+- *Path > Object to Path* keeps the typeface but draws its outline.
+
+## Credits
+
+- Map data: [OpenHistoricalMap](https://www.openhistoricalmap.org) contributors. Most of it is public domain (CC0), but some items have their own terms, so check before selling prints.
+- Hereford map data: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the ODbL. Show this credit with any copy you share or sell.
+- Map style: [OpenHistoricalMap Historical](https://github.com/OpenHistoricalMap/map-styles), CC0. A copy is in `tools/styles`.
+- Portraits: a family photograph, and *Girl with a Pearl Earring*, Johannes Vermeer, about 1665. Public domain, via Wikimedia Commons.

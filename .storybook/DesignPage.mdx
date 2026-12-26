@@ -1,0 +1,32 @@
+import { Meta, Title, Description, Primary, Controls, Stories, Source, useOf } from '@storybook/addon-docs/blocks'
+
+<Meta isTemplate />
+
+export const DesignSource = () => {
+  const { preparedMeta } = useOf('meta', ['meta'])
+  const { designSource } = preparedMeta.parameters
+  return designSource ? <Source code={designSource} language="js" dark /> : null
+}
+
+export const Settings = () => {
+  const { preparedMeta } = useOf('meta', ['meta'])
+  return Object.keys(preparedMeta.argTypes).length
+    ? <Controls />
+    : <p>This one has no settings. Every number is written into the code.</p>
+}
+
+<Title />
+<Description />
+<Primary />
+
+## Settings
+
+<Settings />
+
+## The code
+
+This is the whole design file, the same one Storybook and `npm run export` both run.
+
+<DesignSource />
+
+<Stories includePrimary={false} title="Variations" />
