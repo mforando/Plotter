@@ -18,7 +18,7 @@ export default {
         order: [
           'Start here', ['Welcome', 'Workflow', 'Your UUNA TEK A3', 'Pens and inks', 'Make a new piece'],
           'Tutorial', ['Course map', '1 Groundwork', '2 Code vs script', '3 Cleaning things up'],
-          'Effects', 'Generative', 'Layers', 'Tools', ['Map portrait pipeline'], 'Compositions', 'Toolkit'
+          'Effects', 'Generative', ['Flow field', 'Packed circles', 'Perlin noise', ['Explained', 'Random or noise', 'Noise space', 'Rings']], 'Layers', 'Tools', ['Map portrait pipeline'], 'Compositions', 'Toolkit'
         ]
       }
     }

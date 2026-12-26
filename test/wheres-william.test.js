@@ -72,3 +72,18 @@ test('every breed on the beach can be drawn in every pose', () => {
     assert.ok(box.maxY - box.minY < 32 && box.maxX - box.minX < 32, pose)
   }
 })
+
+test('every story is there, and can be seen in the crowd', () => {
+  const all = [L.STORIES, L.SEA_STORIES, L.SKY_STORIES].flatMap((kinds) => Object.keys(kinds)).filter((kind) => kind !== 'cloud').sort()
+  for (const settings of [{}, { seed: 3 }, { seed: 12 }]) {
+    const { scene } = draw(settings)
+    const stories = scene.filter((item) => item.story)
+    assert.deepEqual([...new Set(stories.map((item) => item.story))].sort(), all)
+    for (const item of stories) {
+      const seen = L.visiblePart(item, scene)
+      const least = L.STORIES[item.story] ? 0.4 : 0.9
+      assert.ok(seen > least, `only ${seen.toFixed(2)} of the ${item.story} shows ${JSON.stringify(settings)}`)
+    }
+  }
+  assert.ok(!draw({ stories: false }).scene.some((item) => item.story))
+})

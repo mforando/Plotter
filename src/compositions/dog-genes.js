@@ -1,6 +1,6 @@
 import data from '../assets/dog-genes.js'
 import puppies from '../assets/lil-puppies.js'
-import { NARROW_FONT, circle, fillRings, makeLine } from '../lib/index.js'
+import { NARROW_FONT, boundsOf, circle, clipLines, clipPoints, fillRings, makeLine } from '../lib/index.js'
 
 // The website's chart is 1120 units wide. These are its rings, as distances from the centre.
 const RIBBON_END = 350
@@ -157,6 +157,101 @@ const drawDog = (code, place, size, { gap, penWidth, layer }) => {
   ]
 }
 
+// The best connected breeds, each with everything it is linked to, most shared DNA first
+const HUBS = [...linkCount].sort(([, a], [, b]) => b - a).slice(0, 3).map(([code, count]) => ({
+  code,
+  count,
+  partners: data.links.filter((link) => link.includes(code))
+    .map(([a, b, shared]) => ({ breed: breedOf.get(a === code ? b : a), shared }))
+    .sort((m, n) => n.shared - m.shared)
+}))
+
+// A large dog made of the breeds it shares DNA with. Each band has the colour of a partner's
+// family, and is as deep as the share. `side` is 1 if the names go on the right, -1 for the left.
+const drawHub = ({ code, count, partners }, { x, y, width, height }, side, { penOf, scale }) => {
+  const lines = []
+  const labels = []
+  const own = penOf(breedOf.get(code))
+  const flat = puppies[code]
+  const raw = flat.map((ring) => Array.from({ length: ring.length / 2 }, (_, i) => ({ x: ring[i * 2], y: ring[i * 2 + 1] })))
+  const box = boundsOf(raw.flat())
+  const room = { width: width * 0.56, height: height - 11 * scale }
+  const size = Math.min(room.width / (box.maxX - box.minX), room.height / (box.maxY - box.minY))
+  const long = (box.maxX - box.minX) * size
+  const left = side > 0 ? x : x + width - long
+  const top = y + 11 * scale + (room.height - (box.maxY - box.minY) * size) / 2
+  const rings = raw.map((ring) => ring.map((p) => ({ x: left + (p.x - box.minX) * size, y: top + (p.y - box.minY) * size })))
+  const [body, ...holes] = [...rings].sort((a, b) => b.length - a.length)
+  const deep = (box.maxY - box.minY) * size
+  const total = partners.reduce((sum, { shared }) => sum + Math.sqrt(shared), 0)
+  // Rows of ink bow like the lines on an engraved portrait, so the dog looks round
+  const gap = 0.52 * scale
+  const bow = (t) => Math.sin(t * Math.PI) * 2.6 * scale
+  let from = 0
+  const row = Math.min(2.5 * scale, (height - 11 * scale) / partners.length)
+  const listTop = y + 11 * scale + (height - 11 * scale - row * partners.length) / 2 + row / 2
+  partners.forEach(({ breed, shared }, i) => {
+    const to = from + (Math.sqrt(shared) / total) * (deep + 2.6 * scale)
+    const layer = penOf(breed)
+    let edge = null
+    for (let n = Math.ceil(from / gap); n * gap < to; n += 1) {
+      const points = Array.from({ length: 41 }, (_, k) => ({ x: left + (long * k) / 40, y: top + n * gap - 2.6 * scale + bow(k / 40) }))
+      let strokes = clipPoints(points, body).map((piece) => makeLine(piece, { layer }))
+      for (const hole of holes) strokes = clipLines(strokes, hole, 'outside')
+      lines.push(...strokes)
+      // Remember where the middle of the band meets the outline, for its pointer
+      if (strokes.length && (edge === null || Math.abs(n * gap - (from + to) / 2) < edge.off)) {
+        const ends = strokes.flatMap(({ points: p }) => [p[0], p.at(-1)])
+        edge = { off: Math.abs(n * gap - (from + to) / 2), p: ends.reduce((a, b) => (b.x - a.x) * side > 0 ? b : a) }
+      }
+    }
+    from = to
+    const text = { x: side > 0 ? x + width * 0.66 : x + width * 0.34, y: listTop + i * row }
+    if (edge) {
+      const stop = text.x - side * 1 * scale
+      const bend = stop - side * 3.4 * scale
+      lines.push(makeLine([{ x: edge.p.x + side * 0.7 * scale, y: edge.p.y }, { x: Math.min(bend, stop) === bend && side > 0 ? Math.max(bend, edge.p.x + scale) : side < 0 ? Math.min(bend, edge.p.x - scale) : bend, y: edge.p.y }, { x: stop, y: text.y }], { layer }))
+    }
+    labels.push({ ...text, text: breed.name, size: Math.min(2 * scale, row * 0.86), color: '#24453a', font: NARROW_FONT, anchor: side > 0 ? 'start' : 'end', angle: 0, kind: 'corner' })
+  })
+  lines.push(...rings.map((points) => makeLine(points, { layer: own })))
+  const edgeX = side > 0 ? x : x + width
+  labels.push({ x: edgeX, y: y + 2.6 * scale, text: breedOf.get(code).name, size: 4.6 * scale, color: '#0d1f18', italic: true, anchor: side > 0 ? 'start' : 'end', angle: 0, kind: 'corner' })
+  labels.push({ x: edgeX, y: y + 7 * scale, text: `shares DNA with ${count} other breeds`, size: 2.3 * scale, color: '#24453a', font: NARROW_FONT, anchor: side > 0 ? 'start' : 'end', angle: 0, kind: 'corner' })
+  return { lines, labels }
+}
+
+// The title, and how to read the chart
+const drawTitle = ({ x, y }, { scale, pens, penOf }) => {
+  const lines = []
+  const labels = []
+  const say = (text, down, size, extra = {}) => labels.push({ x, y: y + down * scale, text, size: size * scale, color: '#24453a', font: NARROW_FONT, anchor: 'start', angle: 0, kind: 'corner', ...extra })
+  const serif = { font: undefined, color: '#0d1f18' }
+  say('Dog Genes', 5, 13, serif)
+  say(`${breeds.length} breeds, ${data.links.length} links, ${Object.keys(data.families).length} families`, 14, 3.6, { ...serif, italic: true })
+  const keys = [
+    ['Each ribbon joins two breeds that share DNA', 'across families. Wider means more.'],
+    ['A ribbon has the colour of the family', 'of its better connected breed.'],
+    ['Grey lines are the family tree.', 'The oldest forks are in the middle.'],
+    ['Round the edge, every breed stands', 'in the order of the ring.']
+  ]
+  const orange = penOf(breeds.find(({ family }) => family === 'Terrier'))
+  const blue = penOf(breeds.find(({ family }) => family === 'NewWorld'))
+  keys.forEach((words, i) => {
+    const top = 21 + i * 7.6
+    words.forEach((text, n) => labels.push({ x: x + 13 * scale, y: y + (top + n * 2.9) * scale, text, size: 2.3 * scale, color: '#24453a', font: NARROW_FONT, anchor: 'start', angle: 0, kind: 'corner' }))
+    const at = (u, v) => ({ x: x + u * scale, y: y + (top + 1.4 + v) * scale })
+    if (i === 0) for (let n = 0; n < 9; n += 1) lines.push(makeLine(Array.from({ length: 13 }, (_, k) => at((k / 12) * 10, (n - 4) * (0.12 + 0.3 * Math.abs(k / 6 - 1)))), { layer: orange }))
+    if (i === 1) {
+      for (const [u, layer] of [[0, blue], [8, orange]]) lines.push(...fillRings([[at(u, -2), at(u + 2, -2), at(u + 2, 2), at(u, 2), at(u, -2)]], { gap: 0.3, inset: 0.15 }).map((points) => makeLine(points, { layer })))
+      for (let n = -2; n <= 2; n += 1) lines.push(makeLine([at(2.4, n * 0.4), at(7.6, n * 0.4)], { layer: blue }))
+    }
+    if (i === 2) for (const points of [[at(0, 0), at(3, 0)], [at(3, -1.6), at(3, 1.6)], [at(3, -1.6), at(6.5, -1.6)], [at(3, 1.6), at(10, 1.6)], [at(6.5, -2.4), at(6.5, -0.6)], [at(6.5, -2.4), at(10, -2.4)], [at(6.5, -0.6), at(10, -0.6)]]) lines.push(makeLine(points))
+    if (i === 3) for (const [n, code] of ['ACKR', 'PUG'].entries()) lines.push(...drawDog(code, at(2 + n * 6, 0), 5.4 * scale, { gap: 0.3, penWidth: 0.3, layer: penOf(breedOf.get(code)) }))
+  })
+  return { lines, labels }
+}
+
 export const design = {
   name: 'dog-genes',
   page: 'A3 landscape',
@@ -171,13 +266,14 @@ export const design = {
     fillGap: { value: 0.3, min: 0.2, max: 1.5, step: 0.05, about: 'Distance between the strokes that fill the ring in mm' },
     tree: { value: true, about: 'Draw the family tree under the ribbons' },
     puppies: { value: true, about: 'A dog for every breed around the edge, in the colour of its family' },
+    corners: { value: true, about: 'The title and key, and the three best connected breeds, each drawn from the breeds it shares DNA with. Needs landscape paper' },
     labels: { value: true, about: 'Breed and family names, as real text' },
     fullNames: { value: false, about: 'Write long names in full. The website stops at three words' },
     labelSize: { value: 2.2, min: 1.5, max: 3, step: 0.1, about: 'Size of the breed names in mm, on A3' },
     penWidth: { value: 0.3, min: 0.1, max: 0.5, step: 0.05, about: 'Tip width of the coloured pens in mm' },
     margin: { value: 8, min: 5, max: 60, about: 'Margin in mm' }
   },
-  draw: ({ colors, family, ribbonGap, tightest, fillGap, tree, puppies: showDogs, labels: showLabels, fullNames, labelSize, penWidth, margin }, page) => {
+  draw: ({ colors, family, ribbonGap, tightest, fillGap, tree, puppies: showDogs, corners, labels: showLabels, fullNames, labelSize, penWidth, margin }, page) => {
     const { pens, penOf } = createPens(colors, penWidth)
     const centre = { x: page.width / 2, y: page.height / 2 }
     const dogs = showDogs ? placeDogs(page, margin) : null
@@ -288,6 +384,25 @@ export const design = {
     for (const { from, to, layer } of families) lines.push(fillRing(from, to, BAND, layer))
     // 4. The dogs around the edge
     if (dogs) breeds.forEach((breed, i) => lines.push(...drawDog(breed.code, dogs.places[i], dogs.size, { gap: fillGap, penWidth, layer: penOf(breed) })))
+
+    // The corners of a wide sheet are free
+    const notes = []
+    if (corners && page.width > page.height) {
+      const unit = page.height / 297
+      const edge = margin + (dogs ? dogs.size * (DOG.height + DOG.space) + 5 * unit : 4 * unit)
+      const room = { width: 72 * unit, height: 61 * unit }
+      const [l, t, r, b] = [edge, edge, page.width - edge - room.width, page.height - edge - room.height]
+      const tools = { penOf, pens, scale: unit }
+      for (const part of [
+        drawTitle({ x: l, y: t }, tools),
+        drawHub(HUBS[0], { x: r, y: t, ...room }, -1, tools),
+        drawHub(HUBS[1], { x: l, y: b, ...room }, 1, tools),
+        drawHub(HUBS[2], { x: r, y: b, ...room }, -1, tools)
+      ]) {
+        lines.push(...part.lines)
+        notes.push(...part.labels)
+      }
+    }
     if (!showLabels) return { lines, pens }
 
     // 5. Names. Those on the left are turned round, so none are upside down.
@@ -336,6 +451,6 @@ export const design = {
         italic: true
       })
     }
-    return { lines, labels, pens }
+    return { lines, labels: [...labels, ...notes], pens }
   }
 }

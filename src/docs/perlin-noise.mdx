@@ -1,0 +1,99 @@
+import { Canvas, Controls, Meta, Source } from '@storybook/addon-docs/blocks'
+import * as Line from '../generative/perlin-line.stories.js'
+import * as Space from '../generative/perlin-space.stories.js'
+import * as Rings from '../generative/perlin-rings.stories.js'
+import ringsCode from '../generative/perlin-rings.js?raw'
+
+<Meta title="Generative/Perlin noise/Explained" />
+
+# Perlin noise
+
+Perlin noise is randomness that flows. It is behind much of the plotter art that looks grown instead of drawn: wood grain, hills, smoke and water.
+
+This page builds one drawing in three steps, from a plain line to a set of tree rings. Every drawing here has live settings under it. To go straight to the finished piece, jump to the [playground](#playground).
+
+It follows the idea in [How to Create Emergent Complexity](https://penplotter.art/p/algorithmic-art-tutorial-emergent-complexity) from Ink & Algorithms, which uses Python and vsketch. The code and settings here are our own.
+
+## Step 1: random or noise?
+
+Ask `random()` for a number and it takes no notice of the last one. Joined up, the numbers make a jagged mess.
+
+Noise works differently. You give it a **position**, and it gives you a value from about -1 to 1. Positions close together get similar values, so the line flows. The same position always gives the same value.
+
+<div className="playground">
+  <Canvas of={Line.Default} />
+  <Controls of={Line.Default} />
+</div>
+
+`scale` matters most. It is how far you move through the noise for each millimetre of paper. Too large, and noise looks as jagged as random. Too small, and the line goes nearly flat.
+
+The last line adds a second, finer noise at lower strength. This is how you get big shapes and small detail together.
+
+## Step 2: walk in a loop
+
+To bend a circle, we need a value for each point around it. Using the angle as the position fails: the noise at 360° does not match the noise at 0°, which leaves a jump where the ring should close.
+
+Instead, **walk in a circle through the noise itself**. The walk ends exactly where it began, so the ring always closes.
+
+```js
+const x = offset + Math.cos(angle) * loop
+const y = offset + Math.sin(angle) * loop
+const radius = size * (1 + noise(x, y, slice) * wobble)
+```
+
+<div className="playground">
+  <Canvas of={Space.Default} />
+  <Controls of={Space.Default} />
+</div>
+
+- **loop** is how big a circle you walk. A bigger walk crosses more hills, so the ring gets more bumps.
+- **offset** is where you walk. Some noise functions, such as the one in Processing, mirror themselves around zero, so a loop there comes out symmetrical. Ours does not, so any offset is fine.
+- **slice** picks a sheet from a stack of noise. Neighbouring sheets are nearly the same, and that is the key to step 3.
+
+## Step 3: many rings
+
+Draw one ring inside another, and move a little way up the stack each time. Every ring is slightly different from its neighbour, and nothing tells them to look like wood. That is what *emergent* means: simple rules, with a result nobody drew.
+
+<h2 id="playground">Playground</h2>
+
+Change anything. **Save SVG**, above the drawing, saves exactly what you see, ready to plot.
+
+<div className="playground">
+  <Canvas of={Rings.Default} />
+  <Controls of={Rings.Default} />
+</div>
+
+### Things to try
+
+| Aim | Settings |
+| --- | --- |
+| Tree rings | `drift` 0.01 to 0.03, `loop` about 1 |
+| See what the noise does | `wobble` 0, then raise it slowly |
+| Every ring the same shape | `drift` 0 |
+| Rough bark | `loop` 2, `detail` 0.16 |
+| Calm centre, wild edge | `outward` 1 |
+| A swirl | `twist` 1.5 |
+| Crystals instead of wood | `points` 7, `twist` 1 |
+| A tangle | `drift` 0.3, `rings` 40 |
+
+**Generative / Perlin noise / Rings** shows most of these side by side.
+
+### Before you plot
+
+- **Rings crowd in the dips.** Where the preview turns solid black, the paper will soak. Use fewer rings or less `wobble`.
+- **Crossing rings wet the paper twice.** If a high `drift` makes a tangle, use heavier paper.
+- **Write down the settings.** The same `seed` and settings always give the same drawing.
+
+## The code
+
+This is the whole design. `npm run export -- perlin-rings --drift=0.05` saves it from the command line.
+
+<Source code={ringsCode} language="js" dark />
+
+The noise itself is about 30 lines, in **Toolkit / 2 Randomness**.
+
+## More noise in this studio
+
+- **Generative / Flow field** uses noise as a direction to follow.
+- **Generative / Ridgelines** uses it as the height of hills.
+- **Effects / Wobble** uses it to push any drawing out of shape.

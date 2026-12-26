@@ -1,55 +1,213 @@
 import {
-  BLACK, RED, circle, clipLines, createNoise, createRandom, hatch, mapPoints, square, wobble
+  BLACK, QUILT_KINDS, RED, circle, clipLines, createNoise, createRandom, curve, hatch, makeLine, quiltBlock, resample, rosette
 } from '../lib/index.js'
+
+const TURN = Math.PI * 2
+const rotate = ({ x, y }, angle) => ({ x: x * Math.cos(angle) - y * Math.sin(angle), y: x * Math.sin(angle) + y * Math.cos(angle) })
+
+// How each tone of cloth is woven: nothing, a stripe, a close stripe, or a twill in both directions
+const CLOTH = [[], [[1.5, 0]], [[1.05, 45]], [[0.8, 45]]]
 
 export const design = {
   name: 'broken-grid',
   page: 'A3 portrait',
-  pens: [BLACK, RED],
+  pens: [{ ...BLACK, name: 'Black 0.3', width: 0.3 }, { ...RED, name: 'Red 0.3', width: 0.3 }],
   params: {
-    seed: { value: 3, min: 1, max: 999, about: 'Change this for a different drawing' },
-    across: { value: 12, min: 4, max: 24, about: 'Number of columns' },
-    radius: { value: 85, min: 20, max: 120, about: 'Size of the red disc in mm' },
-    chaos: { value: 1, min: 0, max: 2, step: 0.1, about: 'How disturbed the squares are inside the disc' },
-    margin: { value: 30, min: 10, max: 60, about: 'Margin in mm' }
+    seed: { value: 3, min: 1, max: 999, about: 'Change this for a different quilt' },
+    across: { value: 9, min: 5, max: 12, about: 'Blocks across the quilt' },
+    radius: { value: 84, min: 20, max: 110, about: 'How far the damage reaches, in mm' },
+    chaos: { value: 1, min: 0, max: 2, step: 0.1, about: 'How far the loose blocks are thrown. 0 is a finished quilt' },
+    stitches: { value: true, about: 'Quilting stitches just inside the edge of each block' },
+    thread: { value: true, about: 'The needle and red thread that will mend it' },
+    margin: { value: 17, min: 12, max: 50, about: 'Margin in mm' }
   },
-  draw: ({ seed, across, radius, chaos, margin }, page) => {
+  draw: ({ seed, across, radius: reach, chaos, stitches, thread, margin }, page) => {
     const random = createRandom(seed)
     const noise = createNoise(seed)
-    const pitch = (page.width - margin * 2) / across
-    const size = pitch * 0.72
-    const down = Math.floor((page.height - margin * 2) / pitch)
+    const small = Math.min(page.width / 297, page.height / 420)
+    const radius = reach * small
+    const binding = 9 * small
+    const pitch = (page.width - (margin + binding) * 2) / across
+    const down = Math.max(1, Math.floor((page.height - (margin + binding) * 2) / pitch))
+    const left = margin + binding
     const top = (page.height - down * pitch) / 2
-    const sun = { x: page.width * 0.56, y: page.height * 0.4 }
-    const disc = circle(sun.x, sun.y, radius).points
-
+    const sun = { x: page.width * 0.535, y: page.height * 0.37 }
     const lines = []
+
+    // 1. The barn star under the quilt, in red
+    const star = chaos ? radius * 0.98 : 0
+    if (star) {
+      const place = (p) => ({ x: sun.x + p.x * star * 2, y: sun.y + p.y * star * 2 })
+      const red = (points, gap, angle) => lines.push(...hatch(points, { gap, angle, layer: 1 }))
+      lines.push(circle(sun.x, sun.y, star, { layer: 1 }), circle(sun.x, sun.y, star * 0.975, { layer: 1 }))
+      // A scalloped edge, then a ring of twelve petals, then the great six-petalled star
+      for (let i = 0; i < 36; i += 1) {
+        const angle = (i / 36) * TURN
+        const middle = { x: sun.x + Math.cos(angle) * star * 0.975, y: sun.y + Math.sin(angle) * star * 0.975 }
+        for (const size of [0.085, 0.055, 0.025]) lines.push(...clipLines([circle(middle.x, middle.y, star * size, { layer: 1 })], circle(sun.x, sun.y, star * 0.975).points))
+      }
+      rosette(12, { radius: 0.435, width: 0.052, between: false }).slice(2).forEach(({ points }, i) => {
+        const shape = points.map((p) => place(rotate(p, TURN / 24)))
+        lines.push(makeLine(shape, { layer: 1, fill: true }))
+        red(shape, 1.5 * small, i * 30 + 15 + 90)
+      })
+      rosette(6, { radius: 0.435, width: 0.085, between: false }).slice(2).forEach(({ points }, i) => {
+        const shape = points.map((p) => place(rotate(p, -TURN / 4)))
+        lines.push(makeLine(shape, { layer: 1, fill: true }))
+        // Each petal is folded down the middle: one half darker than the other
+        const half = Math.floor(points.length / 2)
+        red([...shape.slice(0, half), shape[0]], 0.62 * small, i * 60 - 90 + 32)
+        red([shape[0], ...shape.slice(half - 1)], 1.25 * small, i * 60 - 90 - 32)
+        lines.push(makeLine([shape[0], shape[half - 1]], { layer: 1 }))
+      })
+      lines.push(circle(sun.x, sun.y, star * 0.09, { layer: 1, fill: true }), circle(sun.x, sun.y, star * 0.06, { layer: 1 }))
+      red(circle(sun.x, sun.y, star * 0.06).points, 0.6 * small, 45)
+    }
+
+    // 2. One block of cloth. `lift` is how far it is off the wall, `fold` tips it over
+    const drawBlock = ({ cx, cy, size, turn, red = false, lift = 0, fold = 0, axis = 0, kind }) => {
+      const warp = lift * 2.2 * small
+      const place = (p) => {
+        let q = rotate({ x: p.x * size, y: p.y * size }, turn - axis)
+        // Tipping a square makes it narrower one way, and its near edge larger
+        const z = q.y * Math.sin(fold)
+        q = { x: q.x * (1 + (z / size) * 0.35), y: q.y * Math.cos(fold) * (1 + (z / size) * 0.35) }
+        q = rotate(q, axis)
+        const [x, y] = [cx + q.x, cy + q.y]
+        return { x: x + noise(x / 17, y / 17 + cx) * warp, y: y + noise(x / 17 + 40, y / 17 + cy) * warp }
+      }
+      const cloth = (points) => resample([makeLine(points)], lift || fold ? 0.05 : 0.5)[0].points.map(place)
+      const edge = cloth([{ x: -0.5, y: -0.5 }, { x: 0.5, y: -0.5 }, { x: 0.5, y: 0.5 }, { x: -0.5, y: 0.5 }, { x: -0.5, y: -0.5 }])
+      const drawn = []
+      if (lift) {
+        // The shadow falls down and to the right, further away the higher the block floats
+        const shadow = edge.map(({ x, y }) => ({ x: x + lift * 5 * small, y: y + lift * 7.5 * small }))
+        drawn.push(...hatch(shadow, { gap: 0.72 * small, angle: 118 }))
+      }
+      drawn.push(makeLine(edge, { fill: true }))
+      const rows = quiltBlock(random, kind)
+      const swap = random() < 0.25
+      for (const { points, tone } of rows) {
+        const shape = cloth(points)
+        const [[gap, angle] = []] = CLOTH[swap && tone !== 1 ? 3 - tone : tone]
+        drawn.push(makeLine(shape, { fill: true }))
+        // Loose blocks show red, so the eye can follow them down the page.
+        // Shade on the block's own square, so that the weave bends with the cloth
+        if (!gap) continue
+        const flat = points.map((p) => ({ x: p.x * size, y: p.y * size }))
+        const lean = random() < 0.5 ? angle : angle + 90
+        for (const line of hatch(flat, { gap: gap * small, angle: lean })) {
+          drawn.push(makeLine(cloth(line.points.map((p) => ({ x: p.x / size, y: p.y / size }))), { layer: red && gap < 1.2 ? 1 : 0 }))
+        }
+      }
+      if (stitches && kind !== 'plain') {
+        for (const corner of [0, 1, 2, 3]) {
+          for (let i = 0; i < 9; i += 1) {
+            const stitch = [i / 9 + 0.03, i / 9 + 0.075].map((t) => rotate({ x: -0.47 + t * 0.94, y: -0.47 }, (corner * TURN) / 4))
+            drawn.push(makeLine(stitch.map(place)))
+          }
+        }
+      }
+      return drawn
+    }
+
+    // 3. The binding round the edge: a row of flying geese
+    const frame = { x: left, y: top, width: across * pitch, height: down * pitch }
+    const outer = binding * 0.78
+    const goose = (a, b, c, i) => {
+      const shape = [a, b, c, a]
+      lines.push(makeLine(shape), ...hatch(shape, { gap: (i % 2 ? 0.62 : 1.1) * small, angle: i % 2 ? 45 : 135 }))
+    }
+    const geese = (from, to, away) => {
+      const long = Math.hypot(to.x - from.x, to.y - from.y)
+      const count = Math.round(long / (outer * 1.05))
+      const step = { x: (to.x - from.x) / count, y: (to.y - from.y) / count }
+      for (let i = 0; i < count; i += 1) {
+        const a = { x: from.x + step.x * i, y: from.y + step.y * i }
+        goose(a, { x: a.x + step.x + away.x * 0, y: a.y + step.y }, { x: a.x + step.x / 2 + away.x * outer, y: a.y + step.y / 2 + away.y * outer }, i)
+      }
+    }
+    const gap = binding * 0.12
+    const [l, t, r, b] = [frame.x - gap, frame.y - gap, frame.x + frame.width + gap, frame.y + frame.height + gap]
+    geese({ x: l, y: t }, { x: r, y: t }, { x: 0, y: -1 })
+    geese({ x: r, y: t }, { x: r, y: b }, { x: 1, y: 0 })
+    geese({ x: r, y: b }, { x: l, y: b }, { x: 0, y: 1 })
+    geese({ x: l, y: b }, { x: l, y: t }, { x: -1, y: 0 })
+    for (const grow of [0, outer]) {
+      lines.push(makeLine([{ x: l - grow, y: t - grow }, { x: r + grow, y: t - grow }, { x: r + grow, y: b + grow }, { x: l - grow, y: b + grow }, { x: l - grow, y: t - grow }]))
+    }
+
+    // 4. The quilt. Neighbours never share a pattern. Blocks near the star come away
+    const loose = []
+    const kinds = []
     for (let row = 0; row < down; row += 1) {
       for (let column = 0; column < across; column += 1) {
-        const cx = margin + (column + 0.5) * pitch
-        const cy = top + (row + 0.5) * pitch
-        // 1 in the middle of the disc, 0 at its edge and beyond
-        const near = Math.max(0, 1 - Math.hypot(cx - sun.x, cy - sun.y) / radius)
-        const turn = (random() - 0.5) * near * chaos * Math.PI
-        const place = (p) => ({
-          x: cx + p.x * Math.cos(turn) - p.y * Math.sin(turn),
-          y: cy + p.x * Math.sin(turn) + p.y * Math.cos(turn)
-        })
-        const box = mapPoints([square(-size / 2, -size / 2, size)], place)
-        lines.push(...wobble(box, noise, { amount: near * chaos * 6, size: 14 }))
-        if (random() < 0.12) {
-          lines.push(...hatch(mapPoints([square(-size / 2, -size / 2, size)], place)[0].points, { gap: 1.5, angle: 45 }))
-        }
+        const [cx, cy] = [left + (column + 0.5) * pitch, top + (row + 0.5) * pitch]
+        let kind
+        do kind = QUILT_KINDS[Math.floor(random() * QUILT_KINDS.length)]
+        while ([kinds[row * across + column - 1], kinds[(row - 1) * across + column], kinds[(row - 1) * across + column - 1], kinds[(row - 1) * across + column + 1]].includes(kind))
+        kinds.push(kind)
+        const far = Math.hypot(cx - sun.x, cy - sun.y) / radius
+        const block = { cx, cy, size: pitch * 0.985, turn: 0, kind }
+        if (!chaos || far > 1.02) lines.push(...drawBlock(block))
+        else loose.push({ ...block, far })
       }
     }
 
-    // Red hatching over the disc, but only between the squares it covers
-    let red = hatch(disc, { gap: 1.6, angle: 20, layer: 1 })
-    for (const line of lines) {
-      const points = line.points
-      const closed = points.length > 4 && Math.hypot(points[0].x - points.at(-1).x, points[0].y - points.at(-1).y) < 1e-6
-      if (closed) red = clipLines(red, points, 'outside')
+    // 5. The loose ones: those at the edge hang on, those from the middle fall down the page
+    const path = curve([
+      { x: 0.6, y: 0.36 }, { x: 0.39, y: 0.45 }, { x: 0.33, y: 0.58 }, { x: 0.55, y: 0.67 }, { x: 0.74, y: 0.76 }, { x: 0.6, y: 0.87 }, { x: 0.3, y: 0.9 }
+    ].map(({ x, y }) => ({ x: x * page.width, y: y * page.height })), { steps: 20 })
+    const falling = loose.filter(({ far }) => far < 0.72)
+    const hanging = loose.filter(({ far }) => far >= 0.72)
+    for (const block of hanging) {
+      const pull = (1.1 - block.far) * chaos
+      const away = Math.atan2(block.cy - sun.y, block.cx - sun.x)
+      lines.push(...drawBlock({
+        ...block,
+        cx: block.cx + Math.cos(away) * pull * 9 * small,
+        cy: block.cy + Math.sin(away) * pull * 9 * small + pull * 6 * small,
+        turn: (random() - 0.5) * pull * 1.6, lift: pull * 1.5, fold: pull * 0.9, axis: away + Math.PI / 2
+      }))
     }
-    return [...lines, ...red]
+    const flying = falling.map((block, i) => {
+      const along = path[Math.min(path.length - 1, Math.floor(((i + 0.6) / falling.length) * path.length))]
+      const share = Math.min(1, chaos)
+      return {
+        ...block,
+        cx: block.cx + (along.x - block.cx) * share + (random() - 0.5) * 34 * small * chaos,
+        cy: block.cy + (along.y - block.cy) * share + (random() - 0.5) * 14 * small * chaos,
+        turn: random() * TURN, lift: 0.5 + random() * 0.9, fold: 0.25 + random() * 0.85, axis: random() * TURN,
+        size: pitch * (0.86 + (i / falling.length) * 0.22)
+      }
+    })
+    for (const block of flying) lines.push(...drawBlock({ ...block, red: true }))
+
+    // 6. Red thread runs through every fallen block and ends at a needle, ready to sew it back
+    if (thread && flying.length > 1) {
+      const stops = [{ x: sun.x, y: sun.y }]
+      for (const { cx, cy } of flying) {
+        const last = stops.at(-1)
+        stops.push({ x: (last.x + cx) / 2 + (random() - 0.5) * 26 * small, y: (last.y + cy) / 2 + (random() - 0.2) * 12 * small }, { x: cx, y: cy })
+      }
+      const tail = stops.at(-1)
+      const eye = { x: Math.max(margin + 58 * small, Math.min(page.width - margin - 20, tail.x + 34 * small)), y: Math.min(page.height - margin - 40 * small, tail.y + 6 * small) }
+      stops.push({ x: tail.x + 18 * small, y: tail.y - 16 * small }, eye)
+      const strand = curve(stops, { steps: 14 })
+      // Two strands twisted together
+      for (const phase of [0, Math.PI]) {
+        lines.push(makeLine(resample([makeLine(strand)], 0.6)[0].points.map((p, i) => ({ x: p.x + Math.sin(i * 0.8 + phase) * 0.35, y: p.y + Math.cos(i * 0.8 + phase) * 0.35 })), { layer: 1 }))
+      }
+      const lean = 2.62
+      const needle = (along, side) => ({ x: eye.x + Math.cos(lean) * along * small - Math.sin(lean) * side * small, y: eye.y + Math.sin(lean) * along * small + Math.cos(lean) * side * small })
+      const outline = (grow) => curve([needle(-6 - grow, 0), needle(-4, 1.5 + grow), needle(6, 1.9 + grow), needle(40, 1.2 + grow), needle(82 + grow * 2, 0), needle(40, -1.2 - grow), needle(6, -1.9 - grow), needle(-4, -1.5 - grow)], { closed: true })
+      // Bare paper round the needle makes it stand out from the pattern
+      lines.push(...hatch(outline(0.6).map(({ x, y }) => ({ x: x + 3.5 * small, y: y + 6 * small })), { gap: 0.5 * small, angle: 118 }))
+      lines.push(makeLine(outline(1.3), { fill: true, stroke: false }), makeLine(outline(0), { fill: true }))
+      for (const side of [-1.1, -0.75, -0.4]) lines.push(makeLine([needle(9, side), needle(62 + side * 14, side * 0.55)]))
+      const hole = curve([needle(-3, 0), needle(0, 0.7), needle(6, 0), needle(0, -0.7)], { closed: true })
+      lines.push(makeLine(hole), makeLine(curve([needle(-3.5, 0.2), needle(1, 0), needle(3, -3), needle(-2, -7), needle(-9, -9)]), { layer: 1 }))
+    }
+    return lines
   }
 }

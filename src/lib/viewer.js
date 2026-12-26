@@ -3,7 +3,7 @@ import { runDesign } from './design.js'
 import { createGCODE } from './gcode.js'
 import { inkName, penUse, suggestInks } from './inks.js'
 import { layersIn, plotStats, prepareForPlot } from './optimise.js'
-import { PAGE_NAMES } from './page.js'
+import { getPage, PAGE_NAMES } from './page.js'
 import { penFor } from './pens.js'
 import { createSVG } from './svg.js'
 
@@ -123,6 +123,22 @@ const createViewer = (design, args, { penTable = false, openTable = true } = {})
   return root
 }
 
+// Blank paper of the right size, swapped for the real drawing when it is nearly on screen.
+// Working out the lines is the slow part, so a page of many drawings opens much sooner.
+const drawWhenSeen = (design, pageName, create) => {
+  const { width, height } = getPage(design.fixedPage ? design.page : pageName)
+  const holder = element('div', { className: 'plot plot-waiting' },
+    element('p', { className: 'plot-bar', textContent: 'Draws when you scroll here' }),
+    element('canvas', { width: width * 4, height: height * 4 }))
+  const observer = new IntersectionObserver((entries) => {
+    if (!entries.some((entry) => entry.isIntersecting)) return
+    observer.disconnect()
+    holder.replaceWith(create())
+  }, { root: document, rootMargin: '300px 0px' })
+  observer.observe(holder)
+  return holder
+}
+
 const controlFor = (param) => {
   if (param.options) return { control: 'select', options: param.options }
   if (typeof param.value === 'boolean') return { control: 'boolean' }
@@ -148,7 +164,13 @@ export const storiesFor = (design, { penTable = false } = {}) => {
   return {
     args,
     argTypes,
-    // On a page with many variations, only the first one's table starts open
-    render: (values, { name, viewMode } = {}) => createViewer(design, values, { penTable, openTable: viewMode !== 'docs' || name === 'Default' })
+    render: (values, { name, viewMode, canvasElement } = {}) => {
+      const docs = viewMode === 'docs'
+      // On a page with many variations, only the first one's table starts open
+      const create = () => createViewer(design, values, { penTable, openTable: !docs || name === 'Default' })
+      // Once a drawing is showing, a change of settings redraws it straight away
+      const showing = canvasElement?.querySelector('.plot:not(.plot-waiting)')
+      return docs && !showing ? drawWhenSeen(design, values.page, create) : create()
+    }
   }
 }

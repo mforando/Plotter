@@ -9,6 +9,16 @@ import source from './wheres-william.js?raw'
  *
  * Turn on `answer` to circle him. Change `seed` for a new crowd with William somewhere else, doing something else. His face and collar are always in full view.
  *
+ * **When you have found him,** look for these:
+ *
+ * - a cat, in a very poor disguise
+ * - an octopus who has borrowed four things, and a shark who has come to the party
+ * - a whale, a message in a bottle, and pirates under a skull and bones
+ * - two passengers in a balloon, a kite, and two clouds worth a second look
+ * - a chest of treasure that any dog would want
+ * - a volleyball net, a radio, a hot dog cart, and a kennel made of sand
+ * - a dog who has dug too deep, and an artist's portrait of somebody you know
+ *
  * **How it was made**
  *
  * - *Breeds and colours* come from 120 photos from the [Dog CEO API](https://dog.ceo/dog-api/). Each photo's breed sets the ears, coat, tail and size of a cartoon dog, and the photo itself sets the colours. William is drawn from his own photos, which never left this computer.
@@ -18,7 +28,7 @@ import source from './wheres-william.js?raw'
  *
  * Set `style` to `traced` for the earlier version, with hatched dogs traced straight from their photos.
  *
- * **Plotting it:** 10 pens and about five hours on A3. The layers go from light to dark, with black last. Use 0.3 mm pens: thicker ones will fill in the smallest faces. The banner's words are real text, so convert them to single lines first, for example with Hershey Text in Inkscape.
+ * **Plotting it:** 10 pens and about five and a half hours on A3. The layers go from light to dark, with black last. Use 0.3 mm pens: thicker ones will fill in the smallest faces. The banner's words are real text, so convert them to single lines first, for example with Hershey Text in Inkscape.
  *
  * **Before you share it:** many of the Dog CEO photos come from the Stanford Dogs collection, which is meant for research and not for commercial use. Check before selling prints. The traced version of William is part of this studio, so sharing the site shares it too.
  *

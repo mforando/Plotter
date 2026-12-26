@@ -36,7 +36,7 @@ test('every ribbon runs between its two breeds in the colour of the busier one',
   const step = (Math.PI * 2) / data.breeds.length
   const indexAt = (p) => Math.floor((((data.start - polar(p).angle) / step) % 168 + 168) % 168)
   // With nothing dropped, every stroke reaches both ends
-  const { lines, pens } = L.runDesign(design, { tree: false, puppies: false, labels: false, tightest: 0 })
+  const { lines, pens } = L.runDesign(design, { tree: false, puppies: false, corners: false, labels: false, tightest: 0 })
   const ribbons = lines.filter(({ points }) => points.every((p) => polar(p).radius < 350.01))
   const found = new Set()
   for (const { points, layer } of ribbons) {
@@ -51,9 +51,9 @@ test('every ribbon runs between its two breeds in the colour of the busier one',
 })
 
 test('names fit on the paper, and family names do not touch breed names or each other', () => {
-  for (const settings of [{}, { puppies: false }, { fullNames: true }, { page: 'A5 portrait' }]) {
+  for (const settings of [{}, { puppies: false }, { fullNames: true }, { page: 'A5 portrait' }, { page: 'A5 landscape' }]) {
     const { labels, page } = L.runDesign(design, settings)
-    assert.equal(labels.length, 168 + 23)
+    assert.equal(labels.filter(({ kind }) => kind !== 'corner').length, 168 + 23)
     const spots = labels.map(spotsOn)
     labels.forEach((label, i) => {
       for (const p of spots[i]) assert.ok(p.x > 2 && p.y > 2 && p.x < page.width - 2 && p.y < page.height - 2, `${label.text} is off the page`)
@@ -68,7 +68,7 @@ test('names fit on the paper, and family names do not touch breed names or each 
 })
 
 test('fewer pens shares colours, but not between neighbours', () => {
-  const { pens, lines } = L.runDesign(design, { colors: 'fewer pens', puppies: false, labels: false })
+  const { pens, lines } = L.runDesign(design, { colors: 'fewer pens', puppies: false, corners: false, labels: false })
   assert.equal(pens.length, 14)
   assert.equal(L.runDesign(design).pens.length, 26)
   const bands = lines.filter(({ points }) => points.every((p) => polar(p).radius > 376))
@@ -92,7 +92,7 @@ test('labels keep their alignment and font in the SVG', () => {
 test('a dog for every breed goes round the edge, in its own colour and clear of the chart', () => {
   assert.deepEqual(data.breeds.map(([code]) => code).filter((code) => !outlines[code]), ['PULI', 'MAAB', 'LVMD'])
   for (const settings of [{}, { colors: 'fewer pens' }, { page: 'A3 portrait' }, { page: 'A5 landscape' }]) {
-    const all = L.runDesign(design, { ...settings, tree: false })
+    const all = L.runDesign(design, { ...settings, tree: false, corners: false })
     const { page, pens, labels } = all
     const fromCentre = (p) => Math.hypot(p.x - page.width / 2, p.y - page.height / 2)
     // Breed names start just outside the ring. Any line beyond that is a dog.
@@ -117,5 +117,27 @@ test('a dog for every breed goes round the edge, in its own colour and clear of 
       const [code, , family] = rings[i]
       assert.equal(pens[layer].name, family ? data.families[family] : code === 'WOLF' ? 'Grey Wolf' : 'No family')
     })
+  }
+})
+
+test('the corners show the best connected breeds, clear of the chart and the border', () => {
+  for (const settings of [{}, { page: 'A5 landscape' }]) {
+    const plain = L.runDesign(design, { ...settings, corners: false })
+    const { lines, labels, page } = L.runDesign(design, settings)
+    const known = new Set(plain.lines.map(({ points }) => JSON.stringify(points)))
+    const added = lines.filter(({ points }) => !known.has(JSON.stringify(points))).flatMap(({ points }) => points)
+    assert.ok(added.length > 1000)
+    const notes = labels.filter(({ kind }) => kind === 'corner')
+    // Three dogs, each with a name for every partner
+    const count = (code) => data.links.filter((link) => link.includes(code)).length
+    const best = data.breeds.map(([code]) => count(code)).sort((a, b) => b - a).slice(0, 3)
+    for (const n of best) assert.ok(notes.some(({ text }) => text === `shares DNA with ${n} other breeds`))
+    const others = plain.labels.flatMap(spotsOn)
+    const taken = plain.lines.flatMap(({ points }) => points)
+    const unit = page.height / 297
+    for (const p of [...added.filter((_, i) => i % 7 === 0), ...notes.flatMap(spotsOn)]) {
+      for (const q of others) assert.ok(L.distance(p, q) > 1.5 * unit, 'a corner touches a name')
+      for (const q of taken) if (Math.abs(p.x - q.x) < 1 && Math.abs(p.y - q.y) < 1) assert.ok(L.distance(p, q) > 0.8 * unit, 'a corner touches the chart')
+    }
   }
 })

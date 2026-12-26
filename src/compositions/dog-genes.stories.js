@@ -11,6 +11,7 @@ import source from './dog-genes.js?raw'
  * - Each ribbon joins two breeds of different families that share long stretches of DNA. A wider ribbon means more shared DNA, though ribbons are squeezed where a busy breed runs out of room.
  * - A ribbon takes the colour of whichever of its two breeds has more ribbons.
  * - The dogs around the edge are the same breeds in the same order, each in the colour of its family. The wolf is at the top, just as in the ring.
+ * - In three corners are the best connected breeds, each built from the breeds it shares DNA with. Every stripe is one partner, in the colour of its family, and a deeper stripe means more shared DNA.
  * - The grey lines are the family tree. Forks nearer the centre are older.
  *
  * **How it was made plottable**
@@ -37,8 +38,8 @@ export const FewerPens = { args: { colors: 'fewer pens' } }
 /** One family's ribbons. With fewer to fit in, they spread out to their true widths. */
 export const Terriers = { args: { family: 'Terrier' } }
 
-/** Without the dogs, so the chart fills the paper. */
-export const NoDogs = { args: { puppies: false } }
+/** Only the chart, as large as the paper allows. */
+export const NoDogs = { args: { puppies: false, corners: false } }
 
 /** Ribbons only, without the family tree, dogs or names. */
-export const NoNames = { args: { tree: false, puppies: false, labels: false } }
+export const NoNames = { args: { tree: false, puppies: false, corners: false, labels: false } }

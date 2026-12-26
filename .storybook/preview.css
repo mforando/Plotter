@@ -32,6 +32,8 @@
   margin: 0 auto;
   box-shadow: 0 1px 6px rgb(0 0 0 / 0.25);
 }
+.plot-waiting canvas { background: #fffefa; }
+.plot-waiting .plot-bar { color: #5d5b55; }
 .plot-error { padding: 12px; border: 1px solid #b3261e; background: #fff; color: #b3261e; }
 .sbdocs .plot canvas { max-height: 620px; }
 
@@ -48,3 +50,10 @@
 .pen-table small { color: #5d5b55; font-size: 13px; }
 .pen-table p { margin: 10px 0 0; color: #5d5b55; font-size: 13px; }
 .pen-swatch { display: inline-block; width: 14px; height: 14px; margin-right: 8px; border: 1px solid rgb(0 0 0 / 0.25); border-radius: 3px; vertical-align: -2px; }
+
+/* Keeps the drawing in view while you move the sliders under it */
+.playground .sbdocs-preview { position: sticky; top: 0; z-index: 2; margin-bottom: 0; }
+.sbdocs .playground .plot { padding: 12px; }
+.sbdocs .playground .plot canvas { max-height: 46vh; }
+/* The "Default" column is always empty, and phones need the room */
+.playground .docblock-argstable th:nth-child(3), .playground .docblock-argstable td:nth-child(3) { display: none; }

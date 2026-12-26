@@ -39,3 +39,34 @@ export const createNoise = (seed = 1) => {
     return mix(top, bottom, fade(dy)) * 1.5
   }
 }
+
+// createNoise3(seed) is the same with a third number. Picture a stack of 2D noise sheets
+// that change gradually from one to the next: `z` says how far up the stack to look.
+export const createNoise3 = (seed = 1) => {
+  const random = createRandom(seed)
+  const table = Array.from({ length: 256 }, (_, i) => i)
+  for (let i = 255; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1))
+    ;[table[i], table[j]] = [table[j], table[i]]
+  }
+  // The twelve directions from the middle of a cube to its edges, as Ken Perlin chose
+  const EDGES = [
+    [1, 1, 0], [-1, 1, 0], [1, -1, 0], [-1, -1, 0], [1, 0, 1], [-1, 0, 1],
+    [1, 0, -1], [-1, 0, -1], [0, 1, 1], [0, -1, 1], [0, 1, -1], [0, -1, -1]
+  ]
+  const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10)
+
+  return (x, y, z) => {
+    const [ix, iy, iz] = [x, y, z].map(Math.floor)
+    let total = 0
+    // Each corner of the cube pulls the value its own way, and near corners pull hardest
+    for (let corner = 0; corner < 8; corner += 1) {
+      const [cx, cy, cz] = [corner & 1, (corner >> 1) & 1, corner >> 2]
+      const [dx, dy, dz] = [x - ix - cx, y - iy - cy, z - iz - cz]
+      const hash = table[(table[(table[(ix + cx) & 255] + iy + cy) & 255] + iz + cz) & 255]
+      const [gx, gy, gz] = EDGES[hash % 12]
+      total += (gx * dx + gy * dy + gz * dz) * fade(1 - Math.abs(dx)) * fade(1 - Math.abs(dy)) * fade(1 - Math.abs(dz))
+    }
+    return total
+  }
+}

@@ -15,6 +15,35 @@ test('seeded random and noise repeat exactly', () => {
   }
   assert.equal(L.createNoise(2)(1.3, 4.7), L.createNoise(2)(1.3, 4.7))
   assert.notEqual(L.createNoise(2)(1.3, 4.7), L.createNoise(3)(1.3, 4.7))
+  assert.equal(L.createNoise3(2)(1.3, 4.7, 0.2), L.createNoise3(2)(1.3, 4.7, 0.2))
+})
+
+test('3D noise is smooth, stays near -1 to 1 and uses its whole range', () => {
+  const noise = L.createNoise3(5)
+  let [low, high, jump] = [0, 0, 0]
+  for (let i = 0; i < 20000; i += 1) {
+    const at = [i * 0.137 - 900, i * 0.0713, i * 0.0291]
+    const value = noise(...at)
+    low = Math.min(low, value)
+    high = Math.max(high, value)
+    for (const axis of [0, 1, 2]) jump = Math.max(jump, Math.abs(noise(...at.map((v, k) => v + (k === axis ? 0.001 : 0))) - value))
+  }
+  assert.ok(low < -0.6 && low >= -1.1 && high > 0.6 && high <= 1.1, `${low} to ${high}`)
+  assert.ok(jump < 0.005, `${jump}`)
+})
+
+test('noise rings close, stay on the page and are plain circles without wobble', async () => {
+  const { design } = await import('../src/generative/perlin-rings.js')
+  for (const settings of [{}, { drift: 0.5, loop: 6, detail: 0.5, twist: 6, outward: 1 }, { points: 3 }]) {
+    const { page, lines } = L.runDesign(design, settings)
+    for (const { points } of lines) {
+      assert.deepEqual(points[0], points.at(-1))
+      assert.ok(points.every((p) => p.x > 19.9 && p.y > 19.9 && p.x < page.width - 19.9 && p.y < page.height - 19.9))
+    }
+  }
+  const { page, lines } = L.runDesign(design, { wobble: 0 })
+  const far = lines.at(-1).points.map((p) => Math.hypot(p.x - page.width / 2, p.y - page.height / 2))
+  assert.ok(Math.max(...far) - Math.min(...far) < 0.1)
 })
 
 test('clipping keeps the right part and splits lines', () => {

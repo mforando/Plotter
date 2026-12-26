@@ -1,6 +1,6 @@
 import crowd from '../assets/beach-dogs.js'
 import {
-  BEACH_PENS, BLUE_INK, FLOATS, GREEN, INK, PROPS, RED_INK, SAND, SKY, SUN, WILLIAM_LOOK, boxOf, circle, clipToRect, createDog, createRandom,
+  BEACH_PENS, BLUE_INK, FLOATS, GREEN, INK, PROPS, RED_INK, RUST, SAND, SEA_STORIES, SKY, SKY_STORIES, STORIES, SUN, WILLIAM_LOOK, boundsOf, boxOf, circle, clipToRect, createDog, createRandom,
   createSketch, createToon, dressToon, gull, makeLine, oval, pawPrint, pickHat, pointInPolygon, rect, stackItems, toonFrom, visiblePart
 } from '../lib/index.js'
 
@@ -33,10 +33,11 @@ export const design = {
     props: { value: 0.14, min: 0, max: 0.8, step: 0.05, about: 'Share of places taken by towels, buckets, balls and so on' },
     dogSize: { value: 25, min: 18, max: 50, about: 'Height of the dogs at the front in mm, on A3' },
     dressUp: { value: true, about: 'Hats and sunglasses for some dogs' },
+    stories: { value: true, about: 'Seventeen little surprises: a cat in disguise, a kind shark, buried treasure and more' },
     title: { value: true, about: 'A plane towing a banner, as real text' },
     margin: { value: 10, min: 5, max: 40, about: 'Margin in mm' }
   },
-  draw: ({ seed, answer, style, dogs, props, dogSize, dressUp, title, margin }, page) => {
+  draw: ({ seed, answer, style, dogs, props, dogSize, dressUp, stories, title, margin }, page) => {
     const random = createRandom(seed)
     const between = (from, to) => from + random() * (to - from)
     // Everything is sized for an A3 sheet, and shrinks or grows with the paper
@@ -57,9 +58,23 @@ export const design = {
       sunny.line([[c * 10, s * 10], [c * (i % 2 ? 13 : 15.5), s * (i % 2 ? 13 : 15.5)]], SUN)
     }
     backdrop.push(...sunny.done().lines)
-    for (const [u, v, size] of [[0.2, 0.05, 1], [0.44, 0.095, 0.7], [0.93, 0.06, 1.1]]) {
-      const cloud = [...oval(-9, 0, 5, 4, 90, 290), ...oval(-2, -4, 6, 5, 190, 350), ...oval(6, -1, 5.5, 4.5, 250, 450)]
-      backdrop.push(...createSketch(frame.x + frame.width * u, frame.y + frame.height * v, size * mm).shape(cloud, { edge: SKY }).done().lines)
+    // Clouds and flyers. They come before the sea, so they never cover it
+    const aloft = [['dogCloud', 0.225, 0.075, 1], ['cloud', 0.415, 0.05, 0.8], ['boneCloud', 0.94, 0.055, 0.95], ['cloud', 0.535, 0.12, 0.62], ['cloud', 0.75, 0.115, 0.7], ['cloud', 0.035, 0.12, 0.8]]
+    if (stories) aloft.push(['balloon', 0.462, 0.128, 0.82], ['kite', 0.832, 0.05, 0.7])
+    const sky = aloft.map(([kind, u, v, size]) => ({ ...SKY_STORIES[stories ? kind : 'cloud'](frame.x + frame.width * u, frame.y + frame.height * v, size * mm), story: stories && kind !== 'cloud' ? kind : undefined })).map((item, i) => ({ ...item, y: horizon - 30 + i * 0.01 }))
+    items.push(...sky)
+    // Thin lines of blue, close together at the top of the sky and fading out below
+    const sunAt = { x: frame.x + 30 * mm, y: frame.y + 17 * mm }
+    for (let y = frame.y + 0.9 * mm, gap = 0.8, n = 0; y < horizon - 3 * mm; y += gap * mm, gap *= 1.045, n += 1) {
+      let run = []
+      const finish = () => { if (run.length > 1) backdrop.push(makeLine(run, { layer: SKY })); run = [] }
+      for (let x = frame.x; x <= right + 0.01; x += 1.5 * mm) {
+        // The glow round the sun is left bare, and the lines are broken here and there
+        const bright = Math.hypot(x - sunAt.x, y - sunAt.y) < (14.5 + ((n * 0.618) % 1) * 9) * mm
+        if (bright || Math.sin(x / (23 * mm) + n * 2.4) + Math.sin(x / (9 * mm) + n * 5.1) * 0.5 > 1.32 - n * 0.02) finish()
+        else run.push({ x, y })
+      }
+      finish()
     }
     for (let i = 0; i < 9; i += 1) backdrop.push(gull(between(frame.x + 60 * mm, right - 10 * mm), between(frame.y + 6 * mm, horizon - 5 * mm), between(3, 6) * mm))
 
@@ -78,9 +93,13 @@ export const design = {
         const width = between(3, 9) * mm * (0.6 + near)
         if (y > shore(x + width / 2) - 5 * mm) continue
         const crests = Array.from({ length: 11 }, (_, i) => ({ x: x + (width * i) / 10, y: y - Math.abs(Math.sin((i / 10) * Math.PI * 2)) * (0.5 + near) * mm }))
-        backdrop.push(makeLine(crests, { layer: random() < 0.4 ? BLUE_INK : SKY }))
+        // The sun lays a path of light on the water
+        const glitter = Math.abs(x + width / 2 - sunAt.x) < (5 + near * 15) * mm && random() < 0.72
+        backdrop.push(makeLine(crests, { layer: glitter ? SUN : random() < 0.4 ? BLUE_INK : SKY }))
+        // Deeper water further out: a flat stroke in the trough of some waves
+        if (random() < 0.75 - near * 0.5) backdrop.push(makeLine([{ x: x + width * 0.15, y: y + 0.6 * mm }, { x: x + width * (0.5 + random() * 0.5), y: y + 0.6 * mm }], { layer: glitter ? SUN : BLUE_INK }))
       }
-      y += (1.5 + near * 1.6) * mm
+      y += (1.35 + near * 1.55) * mm
     }
     // Foam where the waves run out
     for (const [drop, layer, wild] of [[-3.4, BLUE_INK, 0.9], [-1.7, SKY, 1.3], [0, SAND, 0.4]]) {
@@ -90,7 +109,7 @@ export const design = {
     }
 
     // 3. The sand: specks and paw prints
-    for (let i = 0; i < 900; i += 1) {
+    for (let i = 0; i < 1500; i += 1) {
       const p = { x: between(frame.x, right), y: between(shore(frame.x) + 4 * mm, bottom) }
       if (p.y > shore(p.x) + 3 * mm) backdrop.push(makeLine([p, { x: p.x + between(0.3, 1.1) * mm, y: p.y }], { layer: SAND }))
     }
@@ -116,11 +135,42 @@ export const design = {
       y += dogSize * 0.5 * size
     }
 
+    // Wind-blown ripples and shells
+    for (let i = 0; i < 90; i += 1) {
+      const p = { x: between(frame.x, right - 14 * mm), y: between(shore(frame.x) + 5 * mm, bottom) }
+      if (p.y < shore(p.x) + 5 * mm) continue
+      const long = between(6, 15) * mm
+      for (const drop of [0, 1.1]) backdrop.push(makeLine(Array.from({ length: 9 }, (_, k) => ({ x: p.x + (long * k) / 8 + drop * mm, y: p.y + drop * mm + Math.sin((k / 8) * Math.PI * 2) * 0.55 * mm })), { layer: SAND }))
+      if (i % 3) continue
+      const shell = { x: p.x - 2 * mm, y: p.y }
+      for (let k = 0; k <= 4; k += 1) {
+        const angle = Math.PI * (1.12 + k * 0.19)
+        backdrop.push(makeLine([shell, { x: shell.x + Math.cos(angle) * 1.5 * mm, y: shell.y + Math.sin(angle) * 1.5 * mm }], { layer: RUST }))
+      }
+      backdrop.push(makeLine(Array.from({ length: 9 }, (_, k) => ({ x: shell.x + Math.cos(Math.PI * (1.08 + k * 0.105)) * 1.6 * mm, y: shell.y + Math.sin(Math.PI * (1.08 + k * 0.105)) * 1.6 * mm })), { layer: RUST }))
+    }
+
     // Big things first, spread out along the back so they hide little
     const big = [['lifeguard', 0.17, 0.1], ['palm', 0.05, 0.42], ['umbrella', 0.36, 0.2], ['icecream', 0.72, 0.14], ['umbrella', 0.88, 0.34], ['windbreak', 0.52, 0.36], ['umbrella', 0.23, 0.6], ['umbrella', 0.67, 0.62], ['palm', 0.965, 0.72]]
     for (const [kind, u, v] of big) {
       const y = farthest + (bottom - farthest) * v
       items.push(PROPS[kind](frame.x + frame.width * u + between(-5, 5) * mm, y, sizeAt(y) * 0.95, random))
+    }
+
+    // The stories come next, and each takes the nearest place to where it should be
+    if (stories) {
+      for (const [kind, u, v] of [['hotdogs', 0.42, 0.06], ['net', 0.6, 0.2], ['cat', 0.8, 0.44], ['treasure', 0.13, 0.62], ['digger', 0.41, 0.46], ['easel', 0.83, 0.68], ['radio', 0.34, 0.8], ['kennel', 0.57, 0.86]]) {
+        const spot = { x: frame.x + frame.width * u, y: farthest + (bottom - farthest) * v }
+        const size = sizeAt(spot.y)
+        items.push({ ...STORIES[kind](spot.x, spot.y, size * (kind === 'cat' ? 0.86 : 1)), story: kind })
+        // Nobody stands on top of it, or so close in front that it is hidden
+        const wide = (kind === 'net' ? 25 : 9 + dogSize * 0.3) * size
+        const front = dogSize * 0.72 * size
+        for (let i = places.length - 1; i >= 0; i -= 1) {
+          const place = places[i]
+          if (Math.abs(place.x - spot.x) < wide && place.y > spot.y - 7 * size && place.y < spot.y + front) places.splice(i, 1)
+        }
+      }
     }
 
     const small = ['towel', 'towel', 'castle', 'bucket', 'bucket', 'ball', 'ball', 'chair', 'chair', 'board', 'cooler', 'crab', 'starfish', 'bone']
@@ -153,17 +203,34 @@ export const design = {
       const item = addDog(nextDog(), place.x, place.y, place.size)
       items.push(item)
       taken.push(item)
+      // A shadow on the sand, away from the sun
+      const wide = dogSize * 0.42 * place.size
+      for (let k = 0; k < 5; k += 1) {
+        const reach = wide * Math.sqrt(1 - ((k - 2) / 3) ** 2)
+        backdrop.push(makeLine([{ x: place.x + wide * 0.5 - reach, y: place.y + (k - 1) * 0.62 * mm }, { x: place.x + wide * 0.5 + reach, y: place.y + (k - 1) * 0.62 * mm }], { layer: SAND }))
+      }
       count += 1
     }
 
     // 5. Swimmers and boats
-    for (const [u, v, kind] of [[0.12, 0.22, 'sailboat'], [0.55, 0.12, 'sailboat'], [0.3, 0.5, 'buoy'], [0.8, 0.45, 'duck'], [0.68, 0.24, 'sailboat']]) {
+    const afloat = items.length
+    for (const [u, v, kind] of [[0.12, 0.22, 'sailboat'], [0.55, 0.12, 'sailboat'], [0.32, 0.4, 'buoy'], [0.8, 0.45, 'duck'], [0.68, 0.24, 'sailboat']]) {
       items.push(FLOATS[kind](frame.x + frame.width * u, horizon + deep * v, (0.4 + v * 0.6) * mm, random))
     }
+    if (stories) {
+      for (const [kind, u, v, size] of [['pirates', 0.33, 0.07, 0.62], ['whale', 0.74, 0.3, 0.62], ['octopus', 0.215, 0.4, 0.7], ['shark', 0.615, 0.6, 0.72], ['bottle', 0.96, 0.8, 0.62]]) {
+        items.push({ ...SEA_STORIES[kind](frame.x + frame.width * u, horizon + deep * v, size * mm), story: kind })
+      }
+    }
+    const floating = items.slice(afloat).map((item) => boundsOf(item.lines.flatMap(({ points }) => points)))
     const swimmers = Math.min(15, dogs)
     for (let i = 0; i < swimmers; i += 1) {
       const far = i % 2
-      items.push(addDog(nextDog(), frame.x + frame.width * (i + 0.5) / swimmers + between(-4, 4) * mm, horizon + deep * (far ? between(0.38, 0.5) : between(0.66, 0.78)), (far ? 0.52 : 0.62) * mm, { swims: true }))
+      const p = { x: frame.x + frame.width * (i + 0.5) / swimmers + between(-4, 4) * mm, y: horizon + deep * (far ? between(0.38, 0.5) : between(0.66, 0.78)) }
+      const swimmer = addDog(nextDog(), p.x, p.y, (far ? 0.52 : 0.62) * mm, { swims: true })
+      // Give the boats and creatures some room
+      const crowded = floating.some(({ minX, maxX, minY, maxY }) => p.x > minX - 7 * mm && p.x < maxX + 7 * mm && p.y > minY - 1 * mm && p.y < maxY + 13 * mm)
+      if (!crowded) items.push(swimmer)
     }
 
     // 6. William takes the place of another dog. His face must show, but not all of him.
