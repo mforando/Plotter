@@ -7,8 +7,11 @@ output/
 # William.zip is over GitHub's 100 MB limit for one file
 William.zip
 william/
+/bailey/
+/dogs/
 nana.jpg
 dogGenes.png
 baileygrass.jpg
+dogspooping.jpg
 src/assets/portraits/nana-preview.png
 __pycache__/

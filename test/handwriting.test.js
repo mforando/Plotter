@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { handwrite } from '../src/lib/index.js'
+import { growLetters, handwrite } from '../src/lib/index.js'
 
 const xs = (lines) => lines.flatMap(({ points }) => points.map(({ x }) => x))
 
@@ -18,4 +18,15 @@ test('the same seed writes the same words, and repeated letters differ', () => {
 
 test('every letter and number can be written', () => {
   for (const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789') assert.ok(handwrite(letter).length > 0, letter)
+})
+
+test('letters grown from grass use the pens they are given, and stay near the line', () => {
+  const lines = growLetters("BAILEY'S HAPPY PLACE", { x: 20, y: 50, height: 7, layers: [3, 1, 2] })
+  assert.deepEqual([...new Set(lines.map(({ layer }) => layer))].sort(), [1, 2, 3])
+  for (const { points } of lines) for (const p of points) assert.ok(Number.isFinite(p.x) && p.x > 16 && p.y > 40 && p.y < 53, `${p.x}, ${p.y}`)
+  assert.deepEqual(lines, growLetters("BAILEY'S HAPPY PLACE", { x: 20, y: 50, height: 7, layers: [3, 1, 2] }))
+})
+
+test('every letter and number can be grown', () => {
+  for (const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789') assert.ok(growLetters(letter).length > 0, letter)
 })

@@ -23,7 +23,7 @@ const element = (tag, props = {}, ...children) => {
 }
 
 // Kept outside the viewer so the tick boxes survive a change of settings.
-const view = { plotted: true, travel: false }
+const view = { plotted: true, travel: false, painted: true }
 
 const formatTime = (minutes) => minutes < 1 ? 'under a minute' : `about ${minutes < 90 ? `${Math.round(minutes)} min` : `${(minutes / 60).toFixed(1)} hours`}`
 
@@ -81,9 +81,17 @@ const createViewer = (design, args, { penTable = false, openTable = true } = {})
     canvas.setAttribute('role', 'img')
     canvas.setAttribute('aria-label', `Preview of ${design.name}`)
 
+    // Paint to add by hand after the plot. It loads a moment after the drawing
+    const paint = design.wash?.(args, page)
+    let wash = null
     const draw = () => drawCanvas(canvas, page, view.plotted ? ready : lines, {
-      pens, labels, paper: design.paper, travel: view.travel && view.plotted
+      pens, labels, paper: design.paper, travel: view.travel && view.plotted, wash: view.painted ? wash : null
     })
+    if (paint) {
+      const image = new Image()
+      image.onload = () => { wash = { ...paint, image }; if (view.painted) draw() }
+      image.src = paint.src
+    }
     const toggle = (key, label, title) => {
       const input = element('input', { type: 'checkbox', checked: view[key] })
       input.onchange = () => { view[key] = input.checked; draw() }
@@ -98,6 +106,7 @@ const createViewer = (design, args, { penTable = false, openTable = true } = {})
           `${page.name}, ${stats.lines} lines, ${metres(stats.drawn)} of ink, ${formatTime(stats.minutes)}${labels.length ? `, ${labels.length} text labels` : ''}`),
         toggle('plotted', 'As plotted', 'On: exactly what the pen draws. Off: the raw design, before clipping and sorting'),
         toggle('travel', 'Show travel', 'Pen-up moves, shown when As plotted is on'),
+        ...(paint ? [toggle('painted', 'Hand-painted colour', 'Watercolour to add by hand after the plot. It is not in the saved files')] : []),
         element('button', {
           type: 'button',
           textContent: 'Save SVG',

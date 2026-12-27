@@ -26,6 +26,7 @@ export const measureInks = async () => {
 // 'river-stones' to 'River stones'
 const titleOf = (name) => ({
   'wheres-william': 'Where’s William',
+  'wheres-william-park': 'Where’s William in the park',
   'nana-over-hereford': 'Nana over Hereford',
   'nana-over-hereford-rough': 'Nana over Hereford, rough'
 }[name] ?? name[0].toUpperCase() + name.slice(1).replaceAll('-', ' '))

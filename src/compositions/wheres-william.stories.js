@@ -24,11 +24,12 @@ import source from './wheres-william.js?raw'
  * - *Breeds and colours* come from 120 photos from the [Dog CEO API](https://dog.ceo/dog-api/). Each photo's breed sets the ears, coat, tail and size of a cartoon dog, and the photo itself sets the colours. William is drawn from his own photos, which never left this computer.
  * - *Cartoon dogs* are built from smooth shapes in nine poses, with a few expressions, hats, shirts and things to hold. `createToon` in `src/lib/cartoon.js` draws them.
  * - *Flat colour* is rows of strokes packed so close that they read as solid, joined back and forth so the pen seldom lifts. There is no crosshatching.
+ * - *Sand* is rows of small ripples in yellow and orange, close enough to read as colour. The wet sand by the water is all orange, so the beach stands out from the sea.
  * - *Stacking:* everything is placed back to front. Lines hidden behind something nearer are cut away, so the pen never draws one dog over another.
  *
  * Set `style` to `traced` for the earlier version, with hatched dogs traced straight from their photos.
  *
- * **Plotting it:** 10 pens and about five and a half hours on A3. The layers go from light to dark, with black last. Use 0.3 mm pens: thicker ones will fill in the smallest faces. The banner's words are real text, so convert them to single lines first, for example with Hershey Text in Inkscape.
+ * **Plotting it:** 10 pens and about six hours on A3. The layers go from light to dark, with black last. Use 0.3 mm pens: thicker ones will fill in the smallest faces. The banner's words are real text, so convert them to single lines first, for example with Hershey Text in Inkscape.
  *
  * **Before you share it:** many of the Dog CEO photos come from the Stanford Dogs collection, which is meant for research and not for commercial use. Check before selling prints. The traced version of William is part of this studio, so sharing the site shares it too.
  *

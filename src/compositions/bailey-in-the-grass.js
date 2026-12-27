@@ -1,5 +1,6 @@
 import bailey from '../assets/portraits/bailey.js'
-import { handwrite, makeLine } from '../lib/index.js'
+import paint from '../assets/portraits/bailey-wash.js'
+import { growLetters, makeLine } from '../lib/index.js'
 
 // Every stroke was chosen by tools/ink-photo.js. Here they are only unpacked and put on paper.
 const unpack = ({ data, count }) => {
@@ -20,30 +21,37 @@ const unpack = ({ data, count }) => {
   return strokes
 }
 const LAYERS = bailey.inks.map(unpack)
-const BLACK = bailey.inks.findIndex(({ name }) => name === 'Black')
-// The drawn part, without the bare paper around it, so it can sit in the middle of the page
-const EDGES = LAYERS.flat(2).reduce(([a, b, c, d], [x, y]) => [Math.min(a, x), Math.min(b, y), Math.max(c, x), Math.max(d, y)], [Infinity, Infinity, 0, 0])
+const GREENS = ['Deep green', 'Grass green', 'Light green'].map((green) => bailey.inks.findIndex(({ name }) => name === green))
+// The heart with Bailey in it goes in the middle of the page. The grass she kicks up flies past this
+const place = (margin, page) => {
+  const [x0, y0, x1, y1] = bailey.frame
+  const scale = Math.min((page.width - margin * 2) / (x1 - x0), (page.height - margin * 2) / (y1 - y0))
+  return { scale, left: page.width / 2 - (x0 + x1) / 2 * scale, top: page.height / 2 - (y0 + y1) / 2 * scale }
+}
 
 export const design = {
   name: 'bailey-in-the-grass',
   page: 'A3 landscape',
-  pens: bailey.inks.map(({ name, color }) => ({ name, color, width: 0.25 })),
+  pens: bailey.inks.map(({ name, color, width }) => ({ name, color, width })),
   params: {
     detail: { value: 1, min: 0.1, max: 1, step: 0.05, about: 'Share of the strokes to draw. The most important come first' },
     margin: { value: 30, min: 8, max: 80, about: 'Margin in mm. A bigger margin makes Bailey smaller' }
   },
+  // Watercolour to lay over the ink by hand. It is only a preview: the plotter does not draw it
+  wash: ({ margin }, page) => {
+    const { scale, left, top } = place(margin, page)
+    return { src: paint, x: left, y: top, width: bailey.width * scale, height: bailey.height * scale }
+  },
   draw: ({ detail, margin }, page) => {
-    const [x0, y0, x1, y1] = EDGES
-    const scale = Math.min((page.width - margin * 2) / (x1 - x0), (page.height - margin * 2) / (y1 - y0))
-    const [left, top] = [page.width / 2 - (x0 + x1) / 2 * scale, page.height / 2 - (y0 + y1) / 2 * scale]
+    const { scale, left, top } = place(margin, page)
     const drawing = LAYERS.flatMap((strokes, layer) => strokes.slice(0, Math.ceil(strokes.length * detail))
       .map((points) => makeLine(points.map(([x, y]) => ({ x: left + x * scale, y: top + y * scale })), { layer })))
-    // The title and the signature, by hand
-    const line = { y: page.height - 10, height: 4.5, weight: 0.15, layer: BLACK }
+    // The title and the signature, grown from the same grass
+    const line = { y: page.height - 10.5, height: 5, layers: GREENS }
     return [
       ...drawing,
-      ...handwrite('BAILEYS HAPPY PLACE', { ...line, x: 10, seed: 4 }),
-      ...handwrite('MF 2027', { ...line, x: page.width - 10, align: 'right', seed: 9 })
+      ...growLetters("BAILEY'S HAPPY PLACE", { ...line, x: 11, seed: 4 }),
+      ...growLetters('MF 2027', { ...line, x: page.width - 11, align: 'right', seed: 9 })
     ]
   }
 }

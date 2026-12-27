@@ -1,20 +1,8 @@
 import crowd from '../assets/beach-dogs.js'
 import {
   BEACH_PENS, BLUE_INK, FLOATS, GREEN, INK, PROPS, RED_INK, RUST, SAND, SEA_STORIES, SKY, SKY_STORIES, STORIES, SUN, WILLIAM_LOOK, boundsOf, boxOf, circle, clipToRect, createDog, createRandom,
-  createSketch, createToon, dressToon, gull, makeLine, oval, pawPrint, pickHat, pointInPolygon, rect, stackItems, toonFrom, visiblePart
+  createSketch, createToon, dressToon, findHidingPlace, gull, makeLine, pawPrint, pickHat, rect, shuffle, stackItems, toonFrom
 } from '../lib/index.js'
-
-const shuffle = (random, list) => {
-  const result = [...list]
-  for (let i = result.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(random() * (i + 1));
-    [result[i], result[j]] = [result[j], result[i]]
-  }
-  return result
-}
-
-const isCovered = (p, item, items) => items.some((other) =>
-  other !== item && other.y > item.y && other.covers.some((cover) => pointInPolygon(p, cover)))
 
 const toons = new Map(crowd.dogs.map((dog) => [dog, toonFrom(dog)]))
 const williamToon = toonFrom(crowd.william, 'william')
@@ -93,22 +81,44 @@ export const design = {
         const width = between(3, 9) * mm * (0.6 + near)
         if (y > shore(x + width / 2) - 5 * mm) continue
         const crests = Array.from({ length: 11 }, (_, i) => ({ x: x + (width * i) / 10, y: y - Math.abs(Math.sin((i / 10) * Math.PI * 2)) * (0.5 + near) * mm }))
-        // The sun lays a path of light on the water
+        // The sun lays a path of paler blue on the water
         const glitter = Math.abs(x + width / 2 - sunAt.x) < (5 + near * 15) * mm && random() < 0.72
-        backdrop.push(makeLine(crests, { layer: glitter ? SUN : random() < 0.4 ? BLUE_INK : SKY }))
+        backdrop.push(makeLine(crests, { layer: glitter ? SKY : random() < 0.4 ? BLUE_INK : SKY }))
         // Deeper water further out: a flat stroke in the trough of some waves
-        if (random() < 0.75 - near * 0.5) backdrop.push(makeLine([{ x: x + width * 0.15, y: y + 0.6 * mm }, { x: x + width * (0.5 + random() * 0.5), y: y + 0.6 * mm }], { layer: glitter ? SUN : BLUE_INK }))
+        if (random() < 0.75 - near * 0.5) backdrop.push(makeLine([{ x: x + width * 0.15, y: y + 0.6 * mm }, { x: x + width * (0.5 + random() * 0.5), y: y + 0.6 * mm }], { layer: glitter ? SKY : BLUE_INK }))
       }
       y += (1.35 + near * 1.55) * mm
     }
     // Foam where the waves run out
-    for (const [drop, layer, wild] of [[-3.4, BLUE_INK, 0.9], [-1.7, SKY, 1.3], [0, SAND, 0.4]]) {
+    for (const [drop, layer, wild] of [[-3.4, BLUE_INK, 0.9], [-1.7, SKY, 1.3], [0, BLUE_INK, 0.4]]) {
       const points = []
       for (let x = frame.x; x <= right + 0.1; x += 1.2 * mm) points.push({ x, y: shore(x) + drop * mm + Math.abs(Math.sin(x / (4.5 * mm))) * wild * mm })
       backdrop.push(makeLine(points, { layer }))
     }
 
-    // 3. The sand: specks and paw prints
+    // 3. The sand: rows of ripples in yellow and orange, close enough to read as colour. They follow
+    // the water's edge at the back and flatten out towards the front. Their own random numbers keep
+    // the crowd where it is
+    const drift = createRandom(seed + 5000)
+    const shoreline = frame.y + frame.height * 0.335
+    for (let drop = 1.3 * mm; shoreline + drop < bottom + 5 * mm;) {
+      const near = Math.min(1, drop / (bottom - shoreline))
+      for (let x = frame.x + drift() * 4 * mm; x < right;) {
+        const long = (10 + drift() * 18) * mm * (0.7 + near * 0.6)
+        const [wave, tall, start] = [(3.4 + near * 2.6) * mm, (0.28 + near * 0.3) * mm, drift() * 6]
+        const ripple = []
+        for (let u = 0; u <= long && x + u <= right; u += wave / 7) {
+          ripple.push({ x: x + u, y: shore(x + u) * (1 - near) + shoreline * near + drop + Math.sin((u / wave) * Math.PI * 2 + start) * tall })
+        }
+        // Wet sand by the water is all orange. Further up, soft bands of yellow run through it
+        const band = Math.sin(x / (31 * mm) + drop / (9 * mm)) + Math.sin(x / (13 * mm) - drop / (17 * mm)) * 0.6
+        const dry = drop > 5 * mm && drift() < 0.5 + band * 0.32
+        if (ripple.length > 2) backdrop.push(makeLine(ripple, { layer: dry ? SUN : SAND }))
+        x += long + (0.5 + drift() * 1.6) * mm
+      }
+      drop += (0.72 + near * 0.5) * mm
+    }
+    // Specks and paw prints
     for (let i = 0; i < 1500; i += 1) {
       const p = { x: between(frame.x, right), y: between(shore(frame.x) + 4 * mm, bottom) }
       if (p.y > shore(p.x) + 3 * mm) backdrop.push(makeLine([p, { x: p.x + between(0.3, 1.1) * mm, y: p.y }], { layer: SAND }))
@@ -235,24 +245,15 @@ export const design = {
 
     // 6. William takes the place of another dog. His face must show, but not all of him.
     let william
-    let swap
-    let best = -1
     const flip = random() < 0.5
     const pose = WILLIAM_POSES[Math.floor(random() * WILLIAM_POSES.length)]
     const addWilliam = (spot, plain) => cartoon
       ? createToon(williamToon, spot.x, spot.y, dogSize * sizeAt(spot.y), { flip, pose, look: WILLIAM_LOOK, plain })
       : createDog(crowd.william, spot.x, spot.y, dogSize * 1.2 * sizeAt(spot.y), { flip, plain })
-    for (const spot of shuffle(random, taken)) {
-      const inside = spot.x > frame.x + 25 * mm && spot.x < right - 25 * mm && spot.y < bottom - 12 * mm
-      if (!inside) continue
-      const others = items.filter((item) => item !== spot)
-      const item = addWilliam(spot, true)
-      if (item.face.some((p) => isCovered(p, item, others))) continue
-      const seen = visiblePart(item, others)
-      const score = seen < 0.55 ? seen - 1 : 1 - Math.abs(seen - 0.75)
-      if (score > best) [swap, best] = [spot, score]
-      if (score > 0.88) break
-    }
+    let swap = findHidingPlace(shuffle(random, taken), items, {
+      draw: (spot) => addWilliam(spot, true),
+      inside: (spot) => spot.x > frame.x + 25 * mm && spot.x < right - 25 * mm && spot.y < bottom - 12 * mm
+    })
     // A beach too small to be fussy takes the first
     swap ??= taken[0]
     if (swap) william = addWilliam(swap)

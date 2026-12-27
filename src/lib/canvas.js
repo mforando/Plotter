@@ -1,8 +1,9 @@
 import { penFor } from './pens.js'
 import { LABEL_FONT } from './svg.js'
 
-// Preview a design at real pen widths. `scale` is pixels per mm.
-export const drawCanvas = (canvas, page, lines, { pens, scale = 4, paper = '#fffefa', travel = false, labels = [] } = {}) => {
+// Preview a design at real pen widths. `scale` is pixels per mm. `wash` is paint laid over the ink by
+// hand: a loaded `image`, and where it goes on the page as x, y, width and height.
+export const drawCanvas = (canvas, page, lines, { pens, scale = 4, paper = '#fffefa', travel = false, labels = [], wash = null } = {}) => {
   canvas.width = Math.round(page.width * scale)
   canvas.height = Math.round(page.height * scale)
   // This makes the browser paint on the processor, which is about ten times faster than
@@ -30,6 +31,13 @@ export const drawCanvas = (canvas, page, lines, { pens, scale = 4, paper = '#fff
       ctx.stroke()
       ctx.globalCompositeOperation = 'source-over'
     }
+  }
+
+  if (wash) {
+    // Paint is see-through too, so it tints the paper and darkens the ink a little
+    ctx.globalCompositeOperation = 'multiply'
+    ctx.drawImage(wash.image, wash.x, wash.y, wash.width, wash.height)
+    ctx.globalCompositeOperation = 'source-over'
   }
 
   for (const label of labels) {

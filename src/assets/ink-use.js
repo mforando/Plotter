@@ -1,16 +1,18 @@
 // Made by tools/ink-use.js. Do not edit by hand.
 export default [
   { title: "Bailey in the grass", pens: [
-    {"name":"Light green","ink":"Staedtler Triplus Lime Green 53","lasting":"FW ink Light Green 348","metres":55},
-    {"name":"Rose","ink":"Staedtler Triplus Light Carmine 21","lasting":"FW ink Peach Pink 578","metres":0.6},
-    {"name":"Mist blue","ink":"Staedtler Triplus Azure 32","lasting":"FW ink Cool Grey 053","metres":5.1},
-    {"name":"Warm grey","ink":"Staedtler Triplus Light Gray 82","lasting":"Pigma Micron 01 Cool Gray","metres":3.8},
-    {"name":"Grass green","ink":"Staedtler Triplus Willow Green 51","lasting":"Pigma Micron 01 Fresh Green","metres":8},
-    {"name":"Umber","ink":"Staedtler Triplus Tobacco Brown 77","lasting":"Pigma Micron 01 Brown","metres":11},
-    {"name":"Deep green","ink":"Staedtler Triplus Green 5","lasting":"FW ink Sap Green 375","metres":12.9},
-    {"name":"Plum","ink":"Staedtler Triplus Red Violet 61","lasting":"FW ink Purple Lake 437","metres":5.9},
-    {"name":"Violet","ink":"Staedtler Triplus Violet 6","lasting":"Pigma Micron 01 Purple","metres":3.6},
-    {"name":"Black","ink":"Staedtler Triplus Black 9","lasting":"Pigma Micron 01 Black","metres":11.5}
+    {"name":"Light grey","ink":"Staedtler Triplus Light Gray 82","lasting":"Pigma Micron 01 Cool Gray","metres":14.8},
+    {"name":"Light green","ink":"Staedtler Triplus Lime Green 53","lasting":"FW ink Light Green 348","metres":40},
+    {"name":"Rose","ink":"Staedtler Triplus Light Carmine 21","lasting":"FW ink Peach Pink 578","metres":3.3},
+    {"name":"Mist blue","ink":"Staedtler Triplus Azure 32","lasting":"FW ink Cool Grey 053","metres":16.1},
+    {"name":"Grass green","ink":"Staedtler Triplus Willow Green 51","lasting":"Pigma Micron 01 Fresh Green","metres":7.3},
+    {"name":"Umber","ink":"Staedtler Triplus Tobacco Brown 77","lasting":"Pigma Micron 01 Brown","metres":9.3},
+    {"name":"Fine umber","ink":"Staedtler Triplus Olive Green 57","lasting":"FW ink Sepia 251","metres":7.1},
+    {"name":"Deep green","ink":"Staedtler Triplus Green 5","lasting":"FW ink Sap Green 375","metres":17.7},
+    {"name":"Plum","ink":"Staedtler Triplus Red Violet 61","lasting":"FW ink Purple Lake 437","metres":10.7},
+    {"name":"Violet","ink":"Staedtler Triplus Violet 6","lasting":"Pigma Micron 01 Purple","metres":7.7},
+    {"name":"Black","ink":"Staedtler Triplus Black 9","lasting":"Pigma Micron 01 Black","metres":8.6},
+    {"name":"Fine black","ink":"Staedtler Triplus Gray 8","lasting":"FW ink Black 028","metres":9.2}
   ] },
   { title: "Broken grid", pens: [
     {"name":"Black 0.3","ink":"Staedtler Triplus Black 9","lasting":"Pigma Micron 01 Black","metres":126.3},
@@ -82,15 +84,28 @@ export default [
     {"name":"Black 0.3","ink":"Staedtler Triplus Black 9","lasting":"Pigma Micron 01 Black","metres":40.5},
     {"name":"Red 0.3","ink":"Staedtler Triplus Red 2","lasting":"Pigma Micron 01 Red","metres":0.2}
   ] },
+  { title: "Where’s William in the park", pens: [
+    {"name":"Fresh green","ink":"Staedtler Triplus Willow Green 51","lasting":"Pigma Micron 01 Fresh Green","metres":32.9},
+    {"name":"Sand","ink":"Staedtler Triplus Golden Ochre 16","lasting":"FW ink Yellow Ochre 663","metres":21.2},
+    {"name":"Grey","ink":"Staedtler Triplus Light Gray 82","lasting":"Pigma Micron 01 Cool Gray","metres":3.2},
+    {"name":"Brown","ink":"Staedtler Triplus Tobacco Brown 77","lasting":"Pigma Micron 01 Brown","metres":20.7},
+    {"name":"Rust","ink":"Staedtler Triplus Light Brown 7","lasting":"FW ink Raw Sienna 667","metres":8.8},
+    {"name":"Light blue","ink":"Staedtler Triplus Aqua Blue 34","lasting":"FW ink Turquoise 145","metres":10.6},
+    {"name":"Blue","ink":"Staedtler Triplus Pale Blue 30","lasting":"Pigma Micron 01 Blue","metres":1.6},
+    {"name":"Green","ink":"Staedtler Triplus Green 5","lasting":"Pigma Micron 01 Green","metres":33},
+    {"name":"Yellow","ink":"Staedtler Triplus Bright Yellow 110","lasting":"Pigma Micron 01 Yellow","metres":1.5},
+    {"name":"Red","ink":"Staedtler Triplus Red 2","lasting":"Pigma Micron 01 Red","metres":3},
+    {"name":"Black","ink":"Staedtler Triplus Black 9","lasting":"Pigma Micron 01 Black","metres":82.6}
+  ] },
   { title: "Where’s William", pens: [
-    {"name":"Sand","ink":"Staedtler Triplus Golden Ochre 16","lasting":"FW ink Yellow Ochre 663","metres":32.8},
+    {"name":"Sand","ink":"Staedtler Triplus Golden Ochre 16","lasting":"FW ink Yellow Ochre 663","metres":46.2},
     {"name":"Grey","ink":"Staedtler Triplus Light Gray 82","lasting":"Pigma Micron 01 Cool Gray","metres":1.6},
     {"name":"Brown","ink":"Staedtler Triplus Tobacco Brown 77","lasting":"Pigma Micron 01 Brown","metres":16},
     {"name":"Rust","ink":"Staedtler Triplus Light Brown 7","lasting":"FW ink Raw Sienna 667","metres":8.6},
-    {"name":"Light blue","ink":"Staedtler Triplus Aqua Blue 34","lasting":"FW ink Turquoise 145","metres":13.1},
-    {"name":"Blue","ink":"Staedtler Triplus Pale Blue 30","lasting":"Pigma Micron 01 Blue","metres":7.5},
+    {"name":"Light blue","ink":"Staedtler Triplus Aqua Blue 34","lasting":"FW ink Turquoise 145","metres":13.3},
+    {"name":"Blue","ink":"Staedtler Triplus Pale Blue 30","lasting":"Pigma Micron 01 Blue","metres":7.8},
     {"name":"Green","ink":"Staedtler Triplus Green 5","lasting":"Pigma Micron 01 Green","metres":4.4},
-    {"name":"Yellow","ink":"Staedtler Triplus Bright Yellow 110","lasting":"Pigma Micron 01 Yellow","metres":5.6},
+    {"name":"Yellow","ink":"Staedtler Triplus Bright Yellow 110","lasting":"Pigma Micron 01 Yellow","metres":18},
     {"name":"Red","ink":"Staedtler Triplus Red 2","lasting":"Pigma Micron 01 Red","metres":7.2},
     {"name":"Black","ink":"Staedtler Triplus Black 9","lasting":"Pigma Micron 01 Black","metres":89.9}
   ] }

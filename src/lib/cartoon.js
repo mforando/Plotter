@@ -181,6 +181,8 @@ const tube = (path, widths) => {
 }
 
 export const TOON_POSES = ['sit', 'side', 'stand', 'run', 'lie', 'nap', 'bow', 'upright']
+// Dogs with something on their minds: from the side, from the front, and looking back
+export const SQUATS = ['squat', 'squatfront', 'squatback']
 const CLOTHES = [RED_INK, BLUE_INK, GREEN, SUN, SKY]
 // Rows of flat colour touch, or nearly
 const FLAT = 0.3
@@ -351,7 +353,14 @@ export const createToon = (toon, x, y, size, { flip = false, pose = 'sit', wears
 
     // Eyes
     const mood = look.eyes ?? 'wide'
-    if (mood === 'happy' || mood === 'asleep') {
+    if (mood === 'strain') {
+      // Screwed up tight
+      for (const [i, [ex, ey]] of eyes.entries()) {
+        const m = i ? 1 : -1
+        cover(o(ex, ey, 4, 3.6))
+        line(h([[ex + 3.2 * m, ey - 3], [ex - 2.6 * m, ey], [ex + 3.2 * m, ey + 3]]))
+      }
+    } else if (mood === 'happy' || mood === 'asleep') {
       for (const [ex, ey] of eyes) {
         cover(o(ex, ey, 4, 3.6))
         const bend = mood === 'happy' ? -1 : 1
@@ -384,6 +393,7 @@ export const createToon = (toon, x, y, size, { flip = false, pose = 'sit', wears
       const spotsAt = h(eyes).map(at)
       accessory(wears, { mid: { x: (spotsAt[0].x + spotsAt[1].x) / 2, y: spotsAt[0].y }, up: { x: 0, y: -1 }, unit: 13 * scale, eyes: flip ? spotsAt.reverse() : spotsAt }, add)
     }
+    if (look.sweat && !plain) shape(h(curve([[24, -25], [27, -19], [24, -16], [21, -19]])), { ink: SKY })
     face.push(...h([...eyes, [nx, ny], [nx, lip + 5], [-15, -8], [15, -8]]).map(at))
   }
 
@@ -407,12 +417,24 @@ export const createToon = (toon, x, y, size, { flip = false, pose = 'sit', wears
     }
   }
 
+  // What it leaves behind: a swirl in three turns, with a curl on top
+  const pile = (px, py, k = 1) => {
+    if (!look.poop) return
+    for (const [u, v, rx, ry] of [[0, -3, 9.5, 3.4], [0.6, -7.4, 6.8, 3], [-0.2, -11.2, 4.4, 2.5]]) shape(oval(px + u * k, py + v * k, rx * k, ry * k), { ink: BROWN })
+    shape([[-3, -12.6], [-1.6, -15.4], [1.4, -18.4], [1.6, -15.4], [2.8, -12.4]].map(([u, v]) => [px + u * k, py + v * k]), { ink: BROWN })
+  }
+  // The smell of it
+  const steam = (px, py) => {
+    if (!look.poop || plain) return
+    for (const u of [-3.4, 3.4]) line(curve([0, 1, 2, 3, 4].map((i) => [px + u + (i % 2 ? 1.6 : -1.6), py - i * 4]), false), GREY)
+  }
+
   // The poses
   const L = legs
   if (!plain && !swims) {
-    const half = { stand: 36, run: 30, lie: 40, nap: 42, bow: 36 }[pose] ?? 26
-    line([[-half, 0.6], [half + 6, 0.6]], SAND)
-    line([[-half + 8, 2.6], [half - 2, 2.6]], SAND)
+    const half = { stand: 36, run: 30, lie: 40, nap: 42, bow: 36, squat: 34 }[pose] ?? 26
+    line([[-half, 0.6], [half + 6, 0.6]], look.ground ?? SAND)
+    line([[-half + 8, 2.6], [half - 2, 2.6]], look.ground ?? SAND)
   }
   if (pose === 'sit') {
     tail([-15, -7])
@@ -496,6 +518,50 @@ export const createToon = (toon, x, y, size, { flip = false, pose = 'sit', wears
     arm([[10, -58], [20, -52], [27, look.holds ? -58 : -70]])
     head(0, -82, 2)
   }
+  if (pose === 'squat') {
+    // Back arched, rump down, tail out of the way
+    const b = -(L * 0.55 + 12)
+    pile(-29, 0.5)
+    steam(-42, -8)
+    tail([-26, b], 1.4)
+    leg([14, b + 2], [15, -1.5], 4.6)
+    leg([-8, b + 11], [2, -1.5], 4.6)
+    trunk([[-31, b + 6], [-28, b - 7], [-16, b - 22], [2, b - 30], [19, b - 23], [27, b - 9], [22, b + 5], [9, b - 1], [-2, b + 3], [-12, b + 12], [-26, b + 13]],
+      { saddle: [[-25, b - 5], [-14, b - 19], [2, b - 26], [12, b - 22], [13, b - 12], [2, b - 8], [-8, b - 2], [-18, b + 1]], bib: [[18, b - 26], [32, b - 16], [27, b + 7], [18, b + 5], [16, b - 8]] })
+    // The thigh, folded forwards, and the shin back under it
+    leg([-9, b + 11], [-10, 0], 5)
+    const thigh = curve([[-25, b + 6], [-18, b - 1], [-7, b], [1, b + 7], [-2, b + 13], [-13, b + 15], [-22, b + 13]])
+    cover(thigh)
+    flat(thigh, marks === 'patch' || marks === 'saddle' ? coat : legInk)
+    line([...thigh.slice(4), thigh[0]])
+    leg([22, b + 1], [25, 0])
+    head(27, b - 32, 4)
+  }
+  if (pose === 'squatfront') {
+    pile(0, -1, 0.85)
+    tail([-13, -30], 1.2)
+    for (const side of [-1, 1]) paw(side * 21 - (side < 0 ? 2 : 0), 0, 7.4)
+    trunk([[0, -66], [10, -60], [15, -44], [24, -28], [25, -14], [15, -9], [0, -17], [-15, -9], [-25, -14], [-24, -28], [-15, -44], [-10, -60]],
+      { saddle: [[-9, -58], [-5, -46], [-9, -30], [-18, -15], [-23, -18], [-22, -28], [-14, -44]], bib: [[0, -66], [9, -54], [6, -36], [0, -29], [-6, -36], [-9, -54]] })
+    for (const side of [-1, 1]) line(curve([[side * 13, -28], [side * 20, -25], [side * 22, -15]], false))
+    leg([-9.5, -38], [-12.5, 0])
+    leg([9.5, -38], [11.5, 0])
+    head(0, -74, 2)
+  }
+  if (pose === 'squatback') {
+    // Seen from behind, looking back at whoever is watching
+    for (const side of [-1, 1]) leg([side * 9, -30], [side * 8, -5], 4.4)
+    trunk([[0, -60], [12, -55], [18, -40], [25, -26], [22, -13], [10, -11], [0, -13], [-10, -11], [-22, -13], [-25, -26], [-18, -40], [-12, -55]],
+      { saddle: [[-9, -56], [9, -56], [15, -42], [4, -32], [-10, -34], [-15, -42]] })
+    for (const side of [-1, 1]) {
+      leg([side * 17, -17], [side * 18 - 1, 0], 5.4)
+      line(curve([[side * 7, -34], [side * 3, -24], [side * 5, -14]], false))
+    }
+    pile(0, 1.5, 0.95)
+    steam(33, -6)
+    tail([-2, -31], 1.1)
+    head(9, -72, 6)
+  }
   if (swims) {
     trunk([[0, -20], [14, -14], [16, 6], [0, 10], [-16, 6], [-14, -14]])
     if (look.ring !== undefined) {
@@ -560,4 +626,15 @@ export const dressToon = (random, toon, { dressUp = true, swims = false } = {}) 
     if (wears === 'sunglasses') look.eyes = 'wide'
   }
   return { pose, look, wears }
+}
+
+// The same dog, caught short. Hats, collars and shirts stay on
+export const squatToon = (random, toon, { dressUp = true } = {}) => {
+  const { look, wears } = dressToon(random, toon, { dressUp })
+  const eyes = wears === 'sunglasses' ? 'wide' : pickFrom(random, ['strain', 'strain', 'wide', 'wide', 'wide', 'happy'])
+  return {
+    pose: pickFrom(random, ['squat', 'squat', 'squat', ...SQUATS]),
+    look: { ...look, eyes, mouth: eyes === 'strain' ? 'smile' : look.mouth === 'open' ? 'smile' : look.mouth, brows: random() < 0.6, sweat: eyes === 'strain' && random() < 0.6, poop: true, ground: GREEN },
+    wears
+  }
 }
